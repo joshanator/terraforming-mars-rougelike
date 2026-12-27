@@ -32,6 +32,7 @@ export const paths = {
   API_ROGUELIKE_MARKET_REROLL: 'api/roguelike/market-reroll',
   API_ROGUELIKE_TUTORIAL_SEEN: 'api/roguelike/tutorial-seen',
   API_ROGUELIKE_DILEMMA_CHOICE: 'api/roguelike/dilemma-choice',
+  API_ROGUELIKE_ACHIEVEMENT_UNLOCK: 'api/roguelike/achievement-unlock',
   API_SPECTATOR: 'api/spectator',
   API_STATS: 'api/stats',
   API_WAITING_FOR: 'api/waitingfor',

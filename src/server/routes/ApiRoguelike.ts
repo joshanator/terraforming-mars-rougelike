@@ -534,3 +534,37 @@ export class ApiRoguelikeTutorialSeen extends Handler {
     responses.writeJson(res, {ok: true, seenTutorials: updated.seenTutorials ?? []});
   }
 }
+
+/**
+ * POST /api/roguelike/achievement-unlock
+ * Body: { profileId: string, nodeId: string }
+ * Spends permanent Achievement Points to unlock a node in the Achievement Unlock Tree.
+ */
+export class ApiRoguelikeAchievementUnlock extends Handler {
+  public static readonly INSTANCE = new ApiRoguelikeAchievementUnlock();
+
+  public override async post(req: Request, res: Response, _ctx: Context): Promise<void> {
+    const body = await parseJsonBody<{profileId?: unknown; nodeId?: unknown}>(req);
+    if (!body || typeof body.profileId !== 'string' || !body.profileId || typeof body.nodeId !== 'string' || !body.nodeId) {
+      responses.badRequest(req, res, 'profileId and nodeId are required');
+      return;
+    }
+
+    const existing = await authorizeProfileAccess(req, res, body.profileId);
+    if (!existing) {
+      return;
+    }
+
+    const result = ProfileManager.getInstance().unlockAchievementNode(
+      body.profileId,
+      body.nodeId as import('../../common/roguelike/Achievements').AchievementNodeId,
+    );
+    if (!result.success || !result.profile) {
+      responses.badRequest(req, res, result.error ?? 'Failed to unlock achievement node');
+      return;
+    }
+
+    await ProfileManager.getInstance().flush();
+    responses.writeJson(res, result.profile);
+  }
+}

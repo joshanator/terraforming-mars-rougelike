@@ -1217,12 +1217,11 @@ export function resolvePendingRunEvent(
   if (profileId) {
     const pm = ProfileManager.getInstance();
     pm.recordDiscoveredEvent(profileId, pending.type);
-    pm.recordDiscoveredProtocol(profileId, 'protocol_overclocked_hazards');
-    pm.recordDiscoveredProtocol(profileId, 'protocol_austerity');
-    if (score >= 1400) {
-      pm.recordDiscoveredProtocol(profileId, 'protocol_thin_atmosphere');
+    const achRes = pm.recordMinigameScore(profileId, score);
+    if (achRes.newlyUnlocked.length > 0) {
+      game.log('🏆 Achievement unlocked from minigame score (${0} pts)!', (b) => b.number(score));
     }
-    if (score >= 2200 && game.rng.next() < 0.15) {
+    if (score >= 3500 && game.rng.next() < 0.15) {
       const discovered = pm.discoverRandomLockedProtocol(profileId, (max) => game.rng.nextInt(max));
       if (discovered) {
         game.log('📡 Intercepted encrypted Mission Protocol signal: ${0} unlocked!', (b) => b.string(discovered));

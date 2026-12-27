@@ -14,6 +14,7 @@ import {getProfileHighestAscensionRecordXPMultiplier} from '../../common/rogueli
 import {getCardProgressMultiplier} from '../../common/roguelike/CardProgress';
 import {ROGUELIKE_BASE_TR, ROGUELIKE_BASE_STARTING_CARDS, ROGUELIKE_MAX_UPGRADE_PRELUDE_CHOICES} from '../../common/roguelike/constants';
 import {computeProtocolEffects, RunProtocolId} from '../../common/roguelike/RunProtocols';
+import {AchievementTreeEffects, computeAchievementTreeEffects} from '../../common/roguelike/Achievements';
 import * as constants from '../../common/constants';
 
 /**
@@ -88,6 +89,10 @@ export interface RoguelikeGameSettings {
   cardStartingLevel: number;
   /** Custom high-power project cards unlocked for this run (permanent Ascension + current-Ascension Blueprint Relics) */
   unlockedCustomCards: CardName[];
+  /** Permanent bonuses from the compact Achievement Unlock Tree */
+  achievementBonuses: AchievementTreeEffects;
+  /** Maximum number of Mission Protocols selectable at once (base 1, upgradeable to 6) */
+  maxActiveProtocols: number;
 }
 
 /** Base number of generations for a solo roguelike run before upgrades and ascension penalties. */
@@ -164,7 +169,14 @@ export function getRoguelikeSettings(
 
   const upgradeBonuses = calculateUpgradeBonuses(profile.upgradeTree);
   const effects = computeAscensionEffects(profile.ascensionTree?.unlockedNodes ?? []);
+  const achievementBonuses = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
   const protocolEffects = computeProtocolEffects(protocols);
+  const effectiveUpgradeBonuses: ComputedUpgradeBonuses = {
+    ...upgradeBonuses,
+    luckBonus: upgradeBonuses.luckBonus + achievementBonuses.luckBonus,
+    eventRewardBonus: upgradeBonuses.eventRewardBonus + achievementBonuses.eventRewardBonus,
+    xpMultiplier: upgradeBonuses.xpMultiplier * achievementBonuses.xpMultiplier,
+  };
   const ascension: AscensionSummary = {
     effects,
     xpMultiplier: effects.xpMultiplier,
@@ -175,11 +187,11 @@ export function getRoguelikeSettings(
     profileId,
     baseTR: ROGUELIKE_BASE_TR,
     baseStartingCards: ROGUELIKE_BASE_STARTING_CARDS,
-    upgradeBonuses,
+    upgradeBonuses: effectiveUpgradeBonuses,
     ascension,
-    netTRBonus: upgradeBonuses.startingTRBonus + effects.trBonus + protocolEffects.trDelta,
-    netMCBonus: upgradeBonuses.startingMCBonus + effects.mcBonus + protocolEffects.startingMCDelta,
-    netCardDrawBonus: upgradeBonuses.extraCardDraw + effects.cardDrawBonus,
+    netTRBonus: upgradeBonuses.startingTRBonus + effects.trBonus + achievementBonuses.startingTRBonus + protocolEffects.trDelta,
+    netMCBonus: upgradeBonuses.startingMCBonus + effects.mcBonus + achievementBonuses.startingMCBonus + protocolEffects.startingMCDelta,
+    netCardDrawBonus: upgradeBonuses.extraCardDraw + effects.cardDrawBonus + achievementBonuses.startingCardBonus,
     preludeSlots: upgradeBonuses.preludeSlots + effects.preludeSlotsBonus,
     preludeChoices: Math.min(ROGUELIKE_MAX_UPGRADE_PRELUDE_CHOICES, upgradeBonuses.preludeChoices) +
       effects.preludeChoicesBonus,
@@ -203,6 +215,8 @@ export function getRoguelikeSettings(
       ...effects.unlockedCustomCards,
       ...(profile.ascensionUnlockedCards ?? []),
     ])),
+    achievementBonuses,
+    maxActiveProtocols: achievementBonuses.maxActiveProtocols,
   };
 }
 

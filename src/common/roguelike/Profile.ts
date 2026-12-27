@@ -206,6 +206,10 @@ export interface RoguelikeProfile {
   discoveredContracts?: RunContractId[];
   discoveredEvents?: RunEventType[];
   discoveredProtocols?: import('./RunProtocols').RunProtocolId[];
+  /** Cross-ascension Achievements unlocked by this profile */
+  unlockedAchievements?: import('./Achievements').AchievementId[];
+  /** Compact Achievement Unlock Tree state (permanent across ascensions) */
+  achievementTree?: import('./Achievements').AchievementTreeState;
   /** Mechanic tutorial popups already shown/dismissed on this profile */
   seenTutorials?: import('./MechanicTutorials').MechanicTutorialId[];
   /**

@@ -28,9 +28,15 @@ import {
   ALL_RUN_PROTOCOLS,
   RunProtocolId,
   computeProtocolEffects,
-  evaluateRunProtocolUnlocks,
   getRunProtocol,
 } from '../../common/roguelike/RunProtocols';
+import {
+  AchievementNodeId,
+  canUnlockAchievementNode,
+  computeAvailableAchievementPoints,
+  createAchievementTreeState,
+  evaluateAchievements,
+} from '../../common/roguelike/Achievements';
 import {getEarnedAscensionPoints} from '../../common/roguelike/AscensionPoints';
 import {createUpgradeTreeState} from '../../common/roguelike/UpgradeTreeState';
 import {RunStats} from '../../common/roguelike/XPReward';
@@ -589,20 +595,30 @@ export class ProfileManager {
 
     const activeProtocols = rewards.runStats.activeProtocols ?? [];
     const activeProtocolEffects = computeProtocolEffects(activeProtocols);
-    const newlyUnlockedProtocols = evaluateRunProtocolUnlocks({
-      alreadyUnlocked: profile.discoveredProtocols ?? [],
+    const masteredCount = profile.cardProgress.filter((c) => c.progress.mastered).length;
+    const achEval = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
       totalRuns: profile.stats.totalRuns,
       totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
       ascensionCount: profile.ascensionCount ?? 0,
-      profileLevel: getLevel(profile.totalXP),
+      masteredCardCount: masteredCount,
       runWon: rewards.runStats.won,
       fullTerraformWin: Boolean(rewards.runStats.fullTerraformWin),
       anyGlobalMaxed: rewards.runStats.temperatureMaxed || rewards.runStats.oxygenMaxed || rewards.runStats.oceansMaxed || rewards.runStats.venusMaxed,
+      runCardsPlayed: rewards.runStats.cardsPlayed,
+      runTilesPlaced: rewards.runStats.tilesPlaced,
+      runFinalVP: rewards.runStats.finalVP,
+      runContractsCompleted: rewards.runStats.contractsCompleted ?? 0,
+      runRelicsCount: rewards.runStats.relicsChosen?.length ?? 0,
       activeProtocolCount: activeProtocolEffects.activeProtocols.length,
       activeProtocolHeat: activeProtocolEffects.totalHeat,
     });
-    if (newlyUnlockedProtocols.length > 0) {
-      profile.discoveredProtocols = [...(profile.discoveredProtocols ?? []), ...newlyUnlockedProtocols];
+    if (achEval.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...achEval.newlyUnlocked]));
+    }
+    if (achEval.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...achEval.newlyUnlockedProtocols]));
     }
 
     this.saveProfile(profile);
@@ -929,17 +945,27 @@ export class ProfileManager {
       pointsEarned,
     );
 
-    // Reset everything that is not the ascension tree or lifetime stats.
+    // Reset everything that is not the ascension tree, achievements, or lifetime stats.
     profile.totalXP = 0;
     profile.ascensionCycleStartXP = 0;
     profile.upgradeTree = createUpgradeTreeState();
     profile.cardProgress = [];
     profile.ascensionStats = createProfileStats();
     profile.ascensionUnlockedCards = [];
-    const discoveredProtocols = profile.discoveredProtocols ?? [];
-    if (!discoveredProtocols.includes('protocol_ironman_draft')) {
-      discoveredProtocols.push('protocol_ironman_draft');
-      profile.discoveredProtocols = discoveredProtocols;
+
+    const ascAchEval = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
+      totalRuns: profile.stats.totalRuns,
+      totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
+      ascensionCount: profile.ascensionCount ?? 0,
+      masteredCardCount: 0,
+    });
+    if (ascAchEval.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...ascAchEval.newlyUnlocked]));
+    }
+    if (ascAchEval.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...ascAchEval.newlyUnlockedProtocols]));
     }
 
     this.saveProfile(profile);
@@ -1043,6 +1069,57 @@ export class ProfileManager {
     const picked = locked[nextInt(locked.length)];
     this.recordDiscoveredProtocol(profileId, picked.id);
     return getRunProtocol(picked.id)?.name ?? picked.id;
+  }
+
+  /** Evaluate minigame-score achievements (e.g. Orbital Arcade Ace -> Overclocked Hazards). */
+  public recordMinigameScore(profileId: string, score: number): {
+    newlyUnlocked: ReadonlyArray<string>;
+    newlyUnlockedProtocols: ReadonlyArray<RunProtocolId>;
+  } {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {newlyUnlocked: [], newlyUnlockedProtocols: []};
+    }
+    const masteredCount = profile.cardProgress.filter((c) => c.progress.mastered).length;
+    const evalRes = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
+      totalRuns: profile.stats.totalRuns,
+      totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
+      ascensionCount: profile.ascensionCount ?? 0,
+      masteredCardCount: masteredCount,
+      minigameHighScore: score,
+    });
+    if (evalRes.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...evalRes.newlyUnlocked]));
+    }
+    if (evalRes.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...evalRes.newlyUnlockedProtocols]));
+    }
+    if (evalRes.newlyUnlocked.length > 0 || evalRes.newlyUnlockedProtocols.length > 0) {
+      this.saveProfile(profile);
+    }
+    return evalRes;
+  }
+
+  /** Unlock a permanent node in the compact Achievement Unlock Tree. */
+  public unlockAchievementNode(
+    profileId: string,
+    nodeId: AchievementNodeId,
+  ): {success: boolean; error?: string; profile?: RoguelikeProfile} {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {success: false, error: 'Profile not found'};
+    }
+    const tree = profile.achievementTree ?? createAchievementTreeState();
+    const available = computeAvailableAchievementPoints(profile.unlockedAchievements, tree.unlockedNodes);
+    if (!canUnlockAchievementNode(nodeId, tree.unlockedNodes, available)) {
+      return {success: false, error: 'Cannot unlock this achievement node (check prerequisites or points)'};
+    }
+    tree.unlockedNodes = [...tree.unlockedNodes, nodeId];
+    profile.achievementTree = tree;
+    this.saveProfile(profile);
+    return {success: true, profile};
   }
 
   /** Get computed bonuses for a profile */

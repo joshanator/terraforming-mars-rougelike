@@ -287,12 +287,18 @@ describe('Roguelike Depth Mechanics: Mission Protocols, Synergy & Pact Relics, a
       pm.applyRunRewards(profile.id, {profileXP: xp, cardsProgressed: [], runStats: protoStats});
       expect(profile.discoveredProtocols).to.include('protocol_compressed_orbit');
 
-      // Ascending unlocks Ironman Directive
+      // Winning a run at Heat 3+ unlocks Iron Ascendant achievement + Ironman Directive
+      const heat3Stats = {...runStats, activeProtocols: ['protocol_austerity' as const, 'protocol_solar_storm' as const]};
+      pm.applyRunRewards(profile.id, {profileXP: xp, cardsProgressed: [], runStats: heat3Stats});
+      expect(profile.discoveredProtocols).to.include('protocol_ironman_draft');
+      expect(profile.unlockedAchievements).to.include('ach_iron_ascendant');
+
+      // Ascending unlocks Beyond Mars achievement
       profile.upgradeTree.unlockedNodes.push('ascension_unlock');
       profile.totalXP = 5000;
       const asc = pm.ascend(profile.id);
       expect(asc.success).to.be.true;
-      expect(profile.discoveredProtocols).to.include('protocol_ironman_draft');
+      expect(profile.unlockedAchievements).to.include('ach_first_ascension');
     } finally {
       pm.deleteProfile(profile.id);
     }
@@ -660,6 +666,33 @@ describe('Roguelike Depth Mechanics: Mission Protocols, Synergy & Pact Relics, a
         expect(player.roguelikeData.pendingDilemma).to.be.undefined;
         expect(player.roguelikeData.completedDilemmaIds).to.include(pending.dilemmaId);
       }
+    } finally {
+      pm.deleteProfile(profile.id);
+    }
+  });
+
+  it('tracks cross-run Achievements, unlocks Protocols via achievements, and upgrades the Mission Protocol cap in the Achievement Tree', () => {
+    const pm = ProfileManager.getInstance();
+    const profile = pm.createProfile('AchievementTreePilot');
+    try {
+      // Base protocol cap is 1
+      expect(buildRoguelikeGameOptions(profile.id, BoardName.THARSIS)).to.not.be.undefined;
+      expect(profile.unlockedAchievements ?? []).to.have.lengthOf(0);
+
+      // Scoring 2,800+ in a minigame unlocks Orbital Arcade Ace (2 pts) + Overclocked Hazards protocol
+      const miniRes = pm.recordMinigameScore(profile.id, 2900);
+      expect(miniRes.newlyUnlocked).to.include('ach_arcade_ace');
+      expect(miniRes.newlyUnlockedProtocols).to.include('protocol_overclocked_hazards');
+      expect(profile.discoveredProtocols).to.include('protocol_overclocked_hazards');
+
+      // Spend those 2 Achievement Points on Protocol Conduit I -> Cap rises from 1 to 2!
+      const unlock1 = pm.unlockAchievementNode(profile.id, 'ach_node_protocol_slot_1');
+      expect(unlock1.success).to.be.true;
+      expect(profile.achievementTree?.unlockedNodes).to.include('ach_node_protocol_slot_1');
+
+      // Cannot unlock Protocol Conduit II without enough points
+      const unlock2Fail = pm.unlockAchievementNode(profile.id, 'ach_node_protocol_slot_2');
+      expect(unlock2Fail.success).to.be.false;
     } finally {
       pm.deleteProfile(profile.id);
     }

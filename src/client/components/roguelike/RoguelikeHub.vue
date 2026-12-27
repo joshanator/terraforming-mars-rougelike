@@ -216,6 +216,7 @@
             :upgrades-unlocked="unlockedNodes.size"
             :ascension-nodes-unlocked="ascensionUnlockedNodes.size"
             :unlocked-protocols="selectedProfile.discoveredProtocols ?? []"
+            :max-active-protocols="maxActiveProtocols"
             @start="startRun"
           />
 
@@ -248,6 +249,12 @@
             :profile="selectedProfile"
             @ascend="ascend"
             @unlock="unlockAscensionNode"
+          />
+
+          <RoguelikeAchievementsTab
+            v-else-if="activeTab === 'achievements'"
+            :profile="selectedProfile"
+            @unlock-node="unlockAchievementNode"
           />
 
           <RoguelikeUnlocksTab
@@ -291,6 +298,11 @@ import {getCard} from '@/client/cards/ClientCardManifest';
 import {ROGUELIKE_BASE_STARTING_CARDS, ROGUELIKE_BASE_TR} from '@/common/roguelike/constants';
 import {getLevel, getLevelProgress} from '@/common/roguelike/Leveling';
 import {computeAscensionEffects} from '@/common/roguelike/AscensionTree';
+import {
+  computeAchievementTreeEffects,
+  computeAvailableAchievementPoints,
+} from '@/common/roguelike/Achievements';
+import RoguelikeAchievementsTab from '@/client/components/roguelike/RoguelikeAchievementsTab.vue';
 import {getUpgradeableCards} from '@/common/roguelike/CardUpgradeQueue';
 import {
   PROGRESSION_SPEED_OPTIONS,
@@ -360,7 +372,7 @@ interface PlaySettingsModel {
   };
 }
 
-type RoguelikeTabId = 'play' | 'upgrades' | 'cards' | 'ascension' | 'unlocks' | 'stats';
+type RoguelikeTabId = 'play' | 'upgrades' | 'cards' | 'ascension' | 'achievements' | 'unlocks' | 'stats';
 
 function toProfileSummary(profile: RoguelikeProfile | ProfileSummary): ProfileSummary {
   if ('totalRuns' in profile && typeof profile.totalRuns === 'number') {
@@ -393,6 +405,7 @@ export default defineComponent({
     RoguelikeAscensionTab,
     RoguelikeUnlocksTab,
     RoguelikeStatsTab,
+    RoguelikeAchievementsTab,
     MechanicTutorialModal,
   },
   data() {
@@ -421,12 +434,16 @@ export default defineComponent({
         {id: 'upgrades' as RoguelikeTabId, label: '⚡ Upgrades'},
         {id: 'cards' as RoguelikeTabId, label: '🃏 Cards'},
         {id: 'ascension' as RoguelikeTabId, label: '✨ Ascension'},
+        {id: 'achievements' as RoguelikeTabId, label: '🏆 Achievements'},
         {id: 'unlocks' as RoguelikeTabId, label: '🔓 Unlocks'},
         {id: 'stats' as RoguelikeTabId, label: '📊 Stats'},
       ],
     };
   },
   computed: {
+    maxActiveProtocols(): number {
+      return computeAchievementTreeEffects(this.selectedProfile?.achievementTree?.unlockedNodes).maxActiveProtocols;
+    },
     unlockedNodes(): Set<string> {
       return new Set(this.selectedProfile?.upgradeTree?.unlockedNodes ?? []);
     },
@@ -597,6 +614,15 @@ export default defineComponent({
           return 'READY';
         }
       }
+      if (tabId === 'achievements') {
+        const pts = computeAvailableAchievementPoints(
+          this.selectedProfile.unlockedAchievements,
+          this.selectedProfile.achievementTree?.unlockedNodes,
+        );
+        if (pts > 0) {
+          return `${pts} pts`;
+        }
+      }
       return '';
     },
     async loadProfiles(): Promise<void> {
@@ -753,6 +779,28 @@ export default defineComponent({
       } catch (e) {
         console.error('Failed to unlock ascension node:', e);
         this.showNotice('Failed to unlock ascension node.');
+      }
+    },
+    async unlockAchievementNode(nodeId: string): Promise<void> {
+      if (!this.selectedProfile) {
+        return;
+      }
+      try {
+        const res = await roguelikeFetch('/api/roguelike/achievement-unlock', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({profileId: this.selectedProfile.id, nodeId}),
+        });
+        if (res.ok) {
+          this.selectedProfile = await res.json();
+          this.statusNotice = '';
+          await this.fetchSettings();
+        } else {
+          this.showNotice('Cannot unlock: ' + await res.text());
+        }
+      } catch (e) {
+        console.error('Failed to unlock achievement node:', e);
+        this.showNotice('Failed to unlock achievement node.');
       }
     },
     async ascend(): Promise<void> {

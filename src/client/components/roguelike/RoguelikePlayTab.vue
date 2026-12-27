@@ -58,7 +58,8 @@
           <h4 class="roguelike-play__section-title">
             🔥 Mission Protocols
             <template v-if="protocolsFeatureUnlocked || debugEvents">
-              ({{ discoveredProtocolsCount }} / {{ allProtocols.length }} Discovered)
+              ({{ discoveredProtocolsCount }} / {{ allProtocols.length }} Discovered ·
+              Slots {{ effectiveSelectedProtocols.length }} / {{ debugEvents ? allProtocols.length : maxActiveProtocols }})
             </template>
           </h4>
           <div class="roguelike-play__protocols-summary">
@@ -69,7 +70,7 @@
               🔥 Heat {{ protocolEffects.totalHeat }} · ×{{ protocolEffects.xpMultiplier.toFixed(2) }} XP · +{{ protocolEffects.luckBonus }} 🍀 Luck
             </span>
             <span v-else class="roguelike-play__heat-hint">
-              Discover protocols through runs, minigames &amp; ascensions — toggle to boost XP &amp; Luck
+              Unlock Protocols via 🏆 Achievements — upgrade your Slot Cap in the Achievement Tree!
             </span>
           </div>
         </div>
@@ -81,9 +82,10 @@
             class="roguelike-play__protocol-card"
             :class="{
               'roguelike-play__protocol-card--active': isProtocolActive(p.id),
-              'roguelike-play__protocol-card--locked': !isProtocolUnlocked(p.id) && !debugEvents,
+              'roguelike-play__protocol-card--locked': (!isProtocolUnlocked(p.id) && !debugEvents) || isProtocolCapped(p.id),
             }"
-            :disabled="!isProtocolUnlocked(p.id) && !debugEvents"
+            :disabled="(!isProtocolUnlocked(p.id) && !debugEvents) || isProtocolCapped(p.id)"
+            :title="isProtocolCapped(p.id) ? `Protocol slot cap reached (${maxActiveProtocols}). Upgrade Protocol Conduit in 🏆 Achievements to equip more!` : ''"
             @click="toggleProtocol(p.id)"
           >
             <template v-if="isProtocolUnlocked(p.id) || debugEvents">
@@ -369,6 +371,10 @@ export default defineComponent({
       type: Array as PropType<ReadonlyArray<RunProtocolId>>,
       default: () => [],
     },
+    maxActiveProtocols: {
+      type: Number,
+      default: 1,
+    },
   },
   emits: ['start'],
   data() {
@@ -404,7 +410,8 @@ export default defineComponent({
       if (!this.protocolsFeatureUnlocked && !this.debugEvents) {
         return [];
       }
-      return this.selectedProtocols.filter((id) => this.debugEvents || this.unlockedProtocolSet.has(id));
+      const allowed = this.selectedProtocols.filter((id) => this.debugEvents || this.unlockedProtocolSet.has(id));
+      return this.debugEvents ? allowed : allowed.slice(0, Math.max(1, this.maxActiveProtocols));
     },
     discoveredProtocolsCount(): number {
       return this.allProtocols.filter((p) => this.unlockedProtocolSet.has(p.id)).length;
@@ -564,6 +571,12 @@ export default defineComponent({
     isProtocolActive(id: RunProtocolId): boolean {
       return this.effectiveSelectedProtocols.includes(id);
     },
+    isProtocolCapped(id: RunProtocolId): boolean {
+      if (this.debugEvents || this.isProtocolActive(id)) {
+        return false;
+      }
+      return this.effectiveSelectedProtocols.length >= Math.max(1, this.maxActiveProtocols);
+    },
     toggleProtocol(id: RunProtocolId): void {
       if (!this.isProtocolUnlocked(id) && !this.debugEvents) {
         return;
@@ -572,6 +585,9 @@ export default defineComponent({
       if (idx >= 0) {
         this.selectedProtocols.splice(idx, 1);
       } else {
+        if (!this.debugEvents && this.effectiveSelectedProtocols.length >= Math.max(1, this.maxActiveProtocols)) {
+          return;
+        }
         this.selectedProtocols.push(id);
       }
       this.persistSelectedProtocols();
