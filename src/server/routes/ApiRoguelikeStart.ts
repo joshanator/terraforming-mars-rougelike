@@ -27,9 +27,9 @@ export class ApiRoguelikeStart extends Handler {
   public override async post(req: Request, res: Response, ctx: Context): Promise<void> {
     try {
       const rawBody = await readBody(req);
-      let parsed: {profileId?: unknown; seed?: unknown; debugEvents?: unknown; protocols?: unknown};
+      let parsed: {profileId?: unknown; seed?: unknown; debugEvents?: unknown; debugMaxLuck?: unknown; protocols?: unknown};
       try {
-        parsed = JSON.parse(rawBody) as {profileId?: unknown; seed?: unknown; debugEvents?: unknown; protocols?: unknown};
+        parsed = JSON.parse(rawBody) as {profileId?: unknown; seed?: unknown; debugEvents?: unknown; debugMaxLuck?: unknown; protocols?: unknown};
       } catch {
         responses.badRequest(req, res, 'Invalid JSON body');
         return;
@@ -44,6 +44,7 @@ export class ApiRoguelikeStart extends Handler {
       const rawSeed = typeof parsed.seed === 'string' ? parsed.seed.trim().slice(0, MAX_SEED_LENGTH) : '';
       const seed = rawSeed.length > 0 ? rawSeed : undefined;
       const debugEvents = parsed.debugEvents === true;
+      const debugMaxLuck = parsed.debugMaxLuck === true;
       const requestedProtocols = sanitizeProtocolIds(parsed.protocols);
 
       const profile = await authorizeProfileAccess(req, res, profileId);
@@ -85,6 +86,9 @@ export class ApiRoguelikeStart extends Handler {
         }
         if (debugEvents) {
           player.roguelikeData.debugEvents = true;
+        }
+        if (debugMaxLuck) {
+          player.roguelikeData.debugMaxLuck = true;
         }
         if (protocols.length > 0) {
           player.roguelikeData.activeProtocols = protocols;

@@ -103,11 +103,11 @@ describe('Roguelike Random Events, Relics & Mars Defense', () => {
     expect(fullTfWinXP.winMultiplier).to.be.closeTo(trWinXP.winMultiplier + 0.5, 1e-6);
     expect(fullTfWinXP.total).to.be.greaterThan(trWinXP.total);
 
-    expect(computeMarsDefenseRelicDropChance(1000, 0)).to.equal(0);
-    expect(computeMarsDefenseRelicDropChance(2000, 0)).to.be.closeTo(0.03, 1e-6);
-    expect(computeMarsDefenseRelicDropChance(2000, 40)).to.be.closeTo(0.13, 1e-6);
-    expect(computeMarsDefenseRelicDropChance(3800, 0)).to.be.closeTo(0.18, 1e-6);
-    expect(computeMarsDefenseRelicDropChance(3800, 100)).to.be.closeTo(0.58, 1e-6);
+    expect(computeMarsDefenseRelicDropChance(1500, 0)).to.equal(0);
+    expect(computeMarsDefenseRelicDropChance(2000, 0)).to.be.closeTo(0.04, 1e-6);
+    expect(computeMarsDefenseRelicDropChance(2000, 40)).to.be.closeTo(0.14, 1e-6);
+    expect(computeMarsDefenseRelicDropChance(4500, 0)).to.be.closeTo(0.25, 1e-6);
+    expect(computeMarsDefenseRelicDropChance(4500, 100)).to.be.closeTo(0.70, 1e-6);
   });
 
   it('applies Luck-promoting relics and resolves pendingRelicDraft safely', () => {
@@ -154,21 +154,26 @@ describe('Roguelike Random Events, Relics & Mars Defense', () => {
     expect(clampMarsDefenseScore(Number.NaN)).to.equal(0);
     expect(clampMarsDefenseScore(99999)).to.equal(MARS_DEFENSE_MAX_SCORE);
 
-    const zero = computeMarsDefenseReward(0, 1);
-    expect(zero.tier).to.equal(0);
-    expect(formatRunEventReward(zero)).to.equal('No salvage');
+    const earlyLoss = computeMarsDefenseReward(300, 1);
+    expect(earlyLoss.tier).to.equal(0);
+    expect(formatRunEventReward(earlyLoss)).to.equal('No salvage');
 
-    const gold = computeMarsDefenseReward(1400, 1);
+    const gold = computeMarsDefenseReward(1800, 1);
     expect(gold.tier).to.equal(3);
     expect(gold.megacredits).to.equal(12);
     expect(gold.steel).to.equal(2);
     expect(gold.titanium).to.equal(2);
     expect(gold.tr).to.equal(0);
 
-    const heroScaled = computeMarsDefenseReward(3500, 1.5);
+    const heroScaled = computeMarsDefenseReward(4000, 1.5);
     expect(heroScaled.tier).to.equal(5);
-    expect(heroScaled.megacredits).to.equal(33);
+    expect(heroScaled.megacredits).to.equal(45);
     expect(heroScaled.tr).to.equal(1); // TR stays +1 even with reward multiplier
+
+    const legendOver = computeMarsDefenseReward(6500, 1);
+    expect(legendOver.tier).to.equal(6);
+    expect(legendOver.megacredits).to.equal(46); // 42 base + 4 over-score bonus
+    expect(legendOver.tr).to.equal(2);
   });
 
   it('auto-triggers on Gen 1 in debug mode, grants rewards, and prevents double-claiming', () => {
@@ -304,13 +309,13 @@ describe('Roguelike Random Events, Relics & Mars Defense', () => {
     expect(computeHiddenRelicSpawnChance(50)).to.be.closeTo(0.18, 1e-6);
     expect(computeHiddenRelicSpawnChance(200)).to.equal(0.40);
 
-    const sweeperReward = computeRunEventReward(RunEventType.ASTEROID_SWEEPER, 1600, 1);
+    const sweeperReward = computeRunEventReward(RunEventType.ASTEROID_SWEEPER, 2200, 1);
     expect(sweeperReward.steel).to.equal(5);
-    expect(sweeperReward.titanium).to.equal(3);
+    expect(sweeperReward.titanium).to.equal(4);
 
-    const flareReward = computeRunEventReward(RunEventType.SOLAR_FLARE, 2100, 1);
-    expect(flareReward.energy).to.equal(5);
-    expect(flareReward.heat).to.equal(9);
+    const flareReward = computeRunEventReward(RunEventType.SOLAR_FLARE, 2800, 1);
+    expect(flareReward.energy).to.equal(6);
+    expect(flareReward.heat).to.equal(10);
 
     const pm = ProfileManager.getInstance();
     const profile = pm.createProfile('SweeperTestPilot');

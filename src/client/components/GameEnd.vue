@@ -361,6 +361,7 @@ import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {MADetail} from '@/common/game/VictoryPointsBreakdown';
 import {AwardName} from '@/common/ma/AwardName';
 import {RunStats, XPMultiplierGroup, XPReward} from '@/common/roguelike/XPReward';
+import {roguelikeFetch} from '@/client/utils/firebaseAuth';
 
 export default defineComponent({
   name: 'GameEnd',
@@ -612,11 +613,20 @@ export default defineComponent({
       if (!profileId) {
         return;
       }
+      const bonuses = this.game.roguelikeBonuses;
+      const protocols = bonuses?.activeProtocols ? [...bonuses.activeProtocols] : [];
+      const debugEvents = Boolean(bonuses?.debugEvents);
+      const debugMaxLuck = Boolean(bonuses?.debugMaxLuck);
       try {
-        const res = await fetch(paths.API_ROGUELIKE_START, {
+        const res = await roguelikeFetch(`/${paths.API_ROGUELIKE_START}`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({profileId}),
+          body: JSON.stringify({
+            profileId,
+            protocols,
+            debugEvents,
+            debugMaxLuck,
+          }),
         });
         if (res.ok) {
           const {url} = await res.json() as {url: string};

@@ -90,31 +90,34 @@ export interface EventTierDef {
 /** Score thresholds and base rewards for Mars Defense (Space Invaders). */
 export const MARS_DEFENSE_TIERS: ReadonlyArray<EventTierDef> = [
   {tier: 0, minScore: 0, label: 'Perimeter Breached', megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 1, minScore: 200, label: 'Skirmish Repelled', megacredits: 5, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 2, minScore: 600, label: 'Sector Secured', megacredits: 8, steel: 2, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 3, minScore: 1200, label: 'Orbital Victory', megacredits: 12, steel: 2, titanium: 2, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 4, minScore: 2000, label: 'Ace Defender', megacredits: 16, steel: 3, titanium: 2, plants: 3, energy: 0, heat: 0, tr: 0},
-  {tier: 5, minScore: 3000, label: 'Hero of Mars', megacredits: 22, steel: 3, titanium: 3, plants: 4, energy: 0, heat: 0, tr: 1},
+  {tier: 1, minScore: 500, label: 'Skirmish Repelled', megacredits: 2, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 2, minScore: 1100, label: 'Sector Secured', megacredits: 6, steel: 1, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 3, minScore: 1800, label: 'Orbital Victory', megacredits: 12, steel: 2, titanium: 2, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 4, minScore: 2800, label: 'Ace Defender', megacredits: 20, steel: 3, titanium: 3, plants: 3, energy: 0, heat: 0, tr: 0},
+  {tier: 5, minScore: 4000, label: 'Hero of Mars', megacredits: 30, steel: 4, titanium: 4, plants: 5, energy: 0, heat: 0, tr: 1},
+  {tier: 6, minScore: 5500, label: 'Galactic Legend', megacredits: 42, steel: 5, titanium: 5, plants: 7, energy: 0, heat: 0, tr: 2},
 ];
 
 /** Score thresholds and base rewards for Asteroid Sweeper (Space Minesweeper). */
 export const ASTEROID_SWEEPER_TIERS: ReadonlyArray<EventTierDef> = [
   {tier: 0, minScore: 0, label: 'Hull Breached', megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 1, minScore: 200, label: 'Surface Scan', megacredits: 4, steel: 2, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 2, minScore: 550, label: 'Ore Vein Mapped', megacredits: 7, steel: 3, titanium: 1, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 3, minScore: 1000, label: 'Deep Belt Clear', megacredits: 10, steel: 4, titanium: 2, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 4, minScore: 1600, label: 'Master Prospector', megacredits: 14, steel: 5, titanium: 3, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 5, minScore: 2200, label: 'Sector Cleared', megacredits: 18, steel: 5, titanium: 4, plants: 0, energy: 0, heat: 0, tr: 1},
+  {tier: 1, minScore: 400, label: 'Surface Scan', megacredits: 2, steel: 1, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 2, minScore: 900, label: 'Ore Vein Mapped', megacredits: 6, steel: 2, titanium: 1, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 3, minScore: 1500, label: 'Deep Belt Clear', megacredits: 12, steel: 4, titanium: 2, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 4, minScore: 2200, label: 'Master Prospector', megacredits: 20, steel: 5, titanium: 4, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 5, minScore: 3000, label: 'Sector Cleared', megacredits: 30, steel: 7, titanium: 5, plants: 0, energy: 0, heat: 0, tr: 1},
+  {tier: 6, minScore: 4200, label: 'Belt Sovereign', megacredits: 42, steel: 9, titanium: 7, plants: 0, energy: 0, heat: 0, tr: 2},
 ];
 
 /** Score thresholds and base rewards for Solar Flare Runner (Orbital Pod Dodger). */
 export const SOLAR_FLARE_TIERS: ReadonlyArray<EventTierDef> = [
   {tier: 0, minScore: 0, label: 'Shields Offline', megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
-  {tier: 1, minScore: 250, label: 'Flare Skimmed', megacredits: 4, steel: 0, titanium: 0, plants: 0, energy: 2, heat: 3, tr: 0},
-  {tier: 2, minScore: 700, label: 'Corona Harvester', megacredits: 8, steel: 0, titanium: 1, plants: 0, energy: 3, heat: 5, tr: 0},
-  {tier: 3, minScore: 1300, label: 'Solar Ace', megacredits: 12, steel: 0, titanium: 2, plants: 0, energy: 4, heat: 7, tr: 0},
-  {tier: 4, minScore: 2100, label: 'Plasma Surfer', megacredits: 16, steel: 0, titanium: 3, plants: 0, energy: 5, heat: 9, tr: 0},
-  {tier: 5, minScore: 3000, label: 'Helios Legend', megacredits: 20, steel: 0, titanium: 3, plants: 0, energy: 6, heat: 10, tr: 1},
+  {tier: 1, minScore: 500, label: 'Flare Skimmed', megacredits: 2, steel: 0, titanium: 0, plants: 0, energy: 1, heat: 2, tr: 0},
+  {tier: 2, minScore: 1100, label: 'Corona Harvester', megacredits: 6, steel: 0, titanium: 1, plants: 0, energy: 2, heat: 4, tr: 0},
+  {tier: 3, minScore: 1800, label: 'Solar Ace', megacredits: 12, steel: 0, titanium: 2, plants: 0, energy: 4, heat: 7, tr: 0},
+  {tier: 4, minScore: 2800, label: 'Plasma Surfer', megacredits: 20, steel: 0, titanium: 3, plants: 0, energy: 6, heat: 10, tr: 0},
+  {tier: 5, minScore: 4000, label: 'Helios Legend', megacredits: 30, steel: 0, titanium: 4, plants: 0, energy: 8, heat: 14, tr: 1},
+  {tier: 6, minScore: 5500, label: 'Starforged', megacredits: 42, steel: 0, titanium: 6, plants: 0, energy: 10, heat: 18, tr: 2},
 ];
 
 /** Get the score-to-reward tier table for a given event type. */
@@ -187,11 +190,15 @@ export function computeRunEventReward(
       matched = tier;
     }
   }
+  const topTier = tiers[tiers.length - 1];
+  const overScoreBonusMc = score > topTier.minScore ?
+    Math.floor((score - topTier.minScore) / 500) * 2 :
+    0;
   const scale = (n: number): number => (n > 0 ? Math.round(n * mult) : 0);
   return {
     tier: matched.tier,
     tierLabel: matched.label,
-    megacredits: scale(matched.megacredits),
+    megacredits: scale(matched.megacredits + overScoreBonusMc),
     steel: scale(matched.steel),
     titanium: scale(matched.titanium),
     plants: scale(matched.plants),
@@ -211,19 +218,19 @@ export function computeMarsDefenseReward(
 
 /**
  * Chance [0..1] that a Mars Defense score awards a bonus Orbital Relic Cache.
- * Low base odds (3% / 8% / 18% by score tier), meaningfully boosted by Luck.
+ * Rewards strong play (0% below 1800, 4% / 12% / 25% by high score tier), boosted by Luck.
  */
 export function computeMarsDefenseRelicDropChance(rawScore: number, luck: number = 0): number {
   const score = clampMarsDefenseScore(rawScore);
   const safeLuck = Math.max(0, luck);
-  if (score >= 3800) {
-    return Math.min(0.65, 0.18 + safeLuck * 0.004);
+  if (score >= 4500) {
+    return Math.min(0.70, 0.25 + safeLuck * 0.0045);
   }
-  if (score >= 2800) {
-    return Math.min(0.45, 0.08 + safeLuck * 0.003);
+  if (score >= 3000) {
+    return Math.min(0.50, 0.12 + safeLuck * 0.0035);
   }
-  if (score >= 1500) {
-    return Math.min(0.30, 0.03 + safeLuck * 0.0025);
+  if (score >= 1800) {
+    return Math.min(0.30, 0.04 + safeLuck * 0.0025);
   }
   return 0;
 }

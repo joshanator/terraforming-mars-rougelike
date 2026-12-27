@@ -248,6 +248,37 @@
       <div class="player-home-block player-home-block--actions nofloat">
         <a name="actions" class="player-home-anchor"></a>
         <DynamicTitle title="Actions" :color="thisPlayer.color" />
+        <div
+          v-if="game.phase !== 'end' && game.roguelikeBonuses?.autoActionEligibleCards && game.roguelikeBonuses.autoActionEligibleCards.length > 0"
+          style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 10px; padding: 8px 10px; border-radius: 8px; background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(34, 197, 94, 0.35);"
+        >
+          <span
+            style="font-size: 11px; font-weight: 800; letter-spacing: 0.4px; color: #86efac; text-transform: uppercase; margin-right: 4px;"
+            title="Enabled free card actions automatically trigger at the start of each generation"
+          >
+            ⚡ Auto-Play:
+          </span>
+          <button
+            v-for="cardName in game.roguelikeBonuses.autoActionEligibleCards"
+            :key="'action-auto-' + cardName"
+            type="button"
+            :title="isAutoActionEnabled(cardName) ? 'Auto-Action ON: runs automatically at start of each generation (click to turn off)' : 'Enable Auto-Action: automatically run this free action at the start of each generation'"
+            :style="isAutoActionEnabled(cardName)
+              ? 'padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer; background: linear-gradient(90deg, #16a34a, #22c55e); color: #fff; border: 1px solid #86efac;'
+              : 'padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(30, 41, 59, 0.9); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.45);'"
+            @click="toggleAutoActionCard(cardName)"
+          >
+            {{ isAutoActionEnabled(cardName) ? '⚡ ON · ' : '⚡ ' }}{{ cardName }}
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.autoActionEligibleCards.length >= 2"
+            type="button"
+            style="margin-left: auto; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; background: rgba(51, 65, 85, 0.85); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.45);"
+            @click="toggleAllAutoActionCards()"
+          >
+            {{ allAutoActionsEnabled() ? 'All OFF' : 'All ON' }}
+          </button>
+        </div>
         <WaitingFor v-if="game.phase !== 'end'" :playerView="playerView" :waitingfor="playerView.waitingFor" :requestId="playerView.requestId" />
       </div>
 
@@ -770,6 +801,39 @@ export default defineComponent({
         }
       } catch (e) {
         console.error('Error toggling auto-action card:', e);
+      }
+    },
+    allAutoActionsEnabled(): boolean {
+      const eligible = this.game.roguelikeBonuses?.autoActionEligibleCards as ReadonlyArray<string> | undefined;
+      if (!eligible || eligible.length === 0) {
+        return false;
+      }
+      return eligible.every((name) => this.isAutoActionEnabled(name));
+    },
+    async toggleAllAutoActionCards(): Promise<void> {
+      const eligible = this.game.roguelikeBonuses?.autoActionEligibleCards as ReadonlyArray<string> | undefined;
+      if (!eligible || eligible.length === 0) {
+        return;
+      }
+      const nextEnabled = !this.allAutoActionsEnabled();
+      try {
+        for (const cardName of eligible) {
+          if (this.isAutoActionEnabled(cardName) === nextEnabled) {
+            continue;
+          }
+          await fetch(`/${paths.API_ROGUELIKE_AUTO_ACTION}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              playerId: this.playerView.id,
+              cardName,
+              enabled: nextEnabled,
+            }),
+          });
+        }
+        vueRoot(this).updatePlayer();
+      } catch (e) {
+        console.error('Error toggling all auto-action cards:', e);
       }
     },
     async abortRoguelikeRun() {
