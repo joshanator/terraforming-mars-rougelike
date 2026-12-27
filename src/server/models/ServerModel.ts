@@ -258,6 +258,7 @@ export class Server {
       pendingEvent: player?.roguelikeData?.pendingEvent,
       pendingRelicDraft: player?.roguelikeData?.pendingRelicDraft,
       pendingContractDraft: player?.roguelikeData?.pendingContractDraft,
+      pendingDilemma: player?.roguelikeData?.pendingDilemma,
       eventChance: computeEffectiveEventChance(
         settings.upgradeBonuses.eventChanceBonus + protocolEffects.eventChanceBonus,
         settings.ascension.effects.eventChanceBonus,

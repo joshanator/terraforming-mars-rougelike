@@ -38,6 +38,7 @@ import {
   buyBlackMarketOffer,
   rerollBlackMarket,
   rerollPendingRelicDraft,
+  resolvePendingDilemma,
   resolvePendingContractDraft,
   resolvePendingRelicDraft,
   resolvePendingRunEvent,
@@ -870,6 +871,17 @@ export function simulateSingleRun(options: {
           500 + game.rng.nextInt(1100);
       const relicFound = Boolean(ev.hasHiddenRelic && game.rng.next() < 0.65);
       resolvePendingRunEvent(game, player, ev.id, simScore, relicFound);
+    }
+    if (player.roguelikeData?.pendingDilemma) {
+      const d = player.roguelikeData.pendingDilemma;
+      const affordable = d.choices.filter((c) => !c.mcCost || player.megaCredits >= c.mcCost);
+      const picked = affordable.find((c) => c.risk === 'pact' && c.mcCost && player.megaCredits >= c.mcCost + 6) ??
+        affordable.find((c) => c.risk === 'gamble') ??
+        affordable[0] ??
+        d.choices[0];
+      if (picked) {
+        resolvePendingDilemma(game, player, d.id, picked.id);
+      }
     }
     if (player.roguelikeData?.pendingRelicDraft) {
       let draft = player.roguelikeData.pendingRelicDraft;

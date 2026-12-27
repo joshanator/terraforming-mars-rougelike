@@ -1489,7 +1489,7 @@ export class Game implements IGame, Logger {
     if (this.phase !== Phase.SOLAR) {
       this.grantPlacementBonuses(player, space, coveringExistingTile);
       this.grantTilePlacementBonuses(player, space, arcadianCommunityBonus);
-      onRoguelikeTilePlaced(player);
+      onRoguelikeTilePlaced(player, tile.tileType);
 
       AresHandler.ifAres(this, (aresData) => {
         AresHandler.maybeIncrementMilestones(aresData, player, space, hazardSeverity(initialTileType));

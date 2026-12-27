@@ -9,6 +9,7 @@ import {
   DEBUG_MAX_LUCK,
   applyRunRelic,
   buyBlackMarketOffer,
+  checkAndClaimCompletedContracts,
   getPlayerTotalLuck,
   onRoguelikeCardPlayed,
   onRoguelikeGenerationStart,
@@ -16,7 +17,10 @@ import {
   queueRelicDraft,
   rerollBlackMarket,
   rerollPendingRelicDraft,
+  resolvePendingDilemma,
+  triggerOrbitalDilemma,
 } from '../../src/server/roguelike/RunModifiers';
+import {TileType} from '../../src/common/TileType';
 import {CardEdition, getCardEditionWeights, rollVintageSellValueBonus} from '../../src/common/roguelike/CardEditions';
 import {SellPatentsStandardProject} from '../../src/server/cards/base/standardProjects/SellPatentsStandardProject';
 import {getBlackMarketRerollCost} from '../../src/common/roguelike/BlackMarket';
@@ -347,8 +351,10 @@ describe('Roguelike Depth Mechanics: Mission Protocols, Synergy & Pact Relics, a
       // Edition weights scale with Luck and sum to 100
       const baseWeights = getCardEditionWeights(0);
       const maxWeights = getCardEditionWeights(DEBUG_MAX_LUCK);
-      expect(baseWeights.overclocked + baseWeights.gilded + baseWeights.vintage + baseWeights.terra_charged + baseWeights.echo).to.equal(100);
-      expect(maxWeights.overclocked + maxWeights.gilded + maxWeights.vintage + maxWeights.terra_charged + maxWeights.echo).to.equal(100);
+      const sumWeights = (w: Record<CardEdition, number>): number =>
+        w.overclocked + w.gilded + w.vintage + w.resonant + w.momentum + w.terra_charged + w.echo;
+      expect(sumWeights(baseWeights)).to.equal(100);
+      expect(sumWeights(maxWeights)).to.equal(100);
       expect(maxWeights.echo).to.be.greaterThan(baseWeights.echo);
 
       // Vintage: variable Luck-scaled sell value, appreciates +2 M€/gen in hand, and pays out via Sell Patents
@@ -581,6 +587,81 @@ describe('Roguelike Depth Mechanics: Mission Protocols, Synergy & Pact Relics, a
       pm.deleteProfile(slowProfile.id);
       pm.deleteProfile(fastProfile.id);
       pm.deleteProfile(defaultProfile.id);
+    }
+  });
+
+  it('awards mid-run Contract payouts, triggers Resonant/Momentum editions, new Synergy Relics, and Orbital Dilemmas', () => {
+    const pm = ProfileManager.getInstance();
+    const profile = pm.createProfile('DepthSuiteV2Pilot');
+    try {
+      const [game, player] = testGame(1, {roguelikeProfileId: profile.id, soloTR: true});
+      player.roguelikeData = {
+        startingMCBonus: 0,
+        startingSteelBonus: 0,
+        startingTitaniumBonus: 0,
+        startingPlantsBonus: 0,
+        startingEnergyBonus: 0,
+        startingHeatBonus: 0,
+        productionMegacreditsBonus: 0,
+        productionSteelBonus: 0,
+        productionTitaniumBonus: 0,
+        productionPlantsBonus: 0,
+        productionEnergyBonus: 0,
+        productionHeatBonus: 0,
+        cardCostIncrease: 0,
+        contracts: ['contract_prod_builder'],
+        chosenRelics: ['relic_syn_thermal_bloom', 'relic_syn_oceanic_currents'],
+        cardEditions: {},
+      };
+
+      // 1) Mid-run Contract payout triggers immediately once production >= 6, and only once
+      player.production.add(Resource.MEGACREDITS, 6);
+      const mcBeforeContract = player.megaCredits;
+      const claimed = checkAndClaimCompletedContracts(game, player);
+      expect(claimed).to.deep.equal(['contract_prod_builder']);
+      expect(player.megaCredits).to.equal(mcBeforeContract + 7);
+      expect(checkAndClaimCompletedContracts(game, player)).to.deep.equal([]);
+
+      // 2) Tile-typed Synergy Relics (Thermal Bloom on Greenery, Hydro-Thermal Currents on Ocean)
+      const heatBefore = player.heat;
+      const plantsBefore = player.plants;
+      onRoguelikeTilePlaced(player, TileType.GREENERY);
+      expect(player.heat).to.equal(heatBefore + 4);
+      onRoguelikeTilePlaced(player, TileType.OCEAN);
+      expect(player.plants).to.equal(plantsBefore + 2);
+      expect(player.heat).to.equal(heatBefore + 7);
+
+      // 3) Resonant (+1 draw) and Momentum (+2 M€ per card played this gen)
+      const resonantCard = newProjectCard(CardName.MICRO_MILLS);
+      const momentumCard = newProjectCard(CardName.BUSHES);
+      expect(resonantCard && momentumCard).to.not.be.undefined;
+      if (resonantCard && momentumCard) {
+        player.roguelikeData.cardsPlayedThisGen = 0;
+        player.roguelikeData.cardEditions = {
+          [resonantCard.name]: CardEdition.RESONANT,
+          [momentumCard.name]: CardEdition.MOMENTUM,
+        };
+        const handBefore = player.cardsInHand.length;
+        onRoguelikeCardPlayed(player, resonantCard);
+        expect(player.cardsInHand.length).to.equal(handBefore + 1);
+
+        const mcBeforeMomentum = player.megaCredits;
+        onRoguelikeCardPlayed(player, momentumCard); // 2nd card this gen -> +4 M€
+        expect(player.megaCredits).to.equal(mcBeforeMomentum + 4);
+      }
+
+      // 4) Orbital Dilemma trigger & choice resolution
+      const pending = triggerOrbitalDilemma(game, true);
+      expect(pending).to.not.be.undefined;
+      if (pending) {
+        const freeChoice = pending.choices.find((c) => !c.mcCost) ?? pending.choices[0];
+        const res = resolvePendingDilemma(game, player, pending.id, freeChoice.id);
+        expect('outcome' in res).to.be.true;
+        expect(player.roguelikeData.pendingDilemma).to.be.undefined;
+        expect(player.roguelikeData.completedDilemmaIds).to.include(pending.dilemmaId);
+      }
+    } finally {
+      pm.deleteProfile(profile.id);
     }
   });
 });

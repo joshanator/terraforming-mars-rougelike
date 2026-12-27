@@ -2,31 +2,21 @@
   <div id="player-home" :class="(game.turmoil ? 'with-turmoil': '')">
     <TopBar :playerView="playerView" />
 
-    <div v-if="game.roguelikeBonuses" style="margin: 6px auto; max-width: 1200px; padding: 8px 14px; background: rgba(244,164,96,0.1); border: 1px solid #f4a460; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: 13px; color: #eee;">
-      <span style="color: #f4a460; font-weight: bold;">Roguelike Run</span>
-      <span title="Total generations this run">{{ game.roguelikeBonuses.totalGenerations }} gens</span>
-      <span v-if="game.roguelikeBonuses.winTRTarget" style="color: #ffd580; font-weight: 600;" title="Reach this TR by the end of the final generation to win, OR fully terraform Mars for a Bonus XP Victory!">Goal: {{ game.roguelikeBonuses.winTRTarget }} TR / 🌍 Full TF</span>
-      <span :style="rogueColor(game.roguelikeBonuses.netTRBonus)" title="Starting TR">TR {{ game.roguelikeBonuses.startingTR }}</span>
-      <span :style="rogueColor(game.roguelikeBonuses.netMCBonus)" title="Starting M€ adjustment">M€ {{ delta(game.roguelikeBonuses.netMCBonus) }}</span>
-      <span v-if="game.roguelikeBonuses.startingSteelBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingSteelBonus)">Steel +{{ game.roguelikeBonuses.startingSteelBonus }}</span>
-      <span v-if="game.roguelikeBonuses.startingTitaniumBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingTitaniumBonus)">Ti +{{ game.roguelikeBonuses.startingTitaniumBonus }}</span>
-      <span v-if="game.roguelikeBonuses.startingPlantsBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingPlantsBonus)">Plants +{{ game.roguelikeBonuses.startingPlantsBonus }}</span>
-      <span v-if="game.roguelikeBonuses.startingEnergyBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingEnergyBonus)">Energy +{{ game.roguelikeBonuses.startingEnergyBonus }}</span>
-      <span v-if="game.roguelikeBonuses.startingHeatBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingHeatBonus)">Heat +{{ game.roguelikeBonuses.startingHeatBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionMegacreditsBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionMegacreditsBonus)">M€ prod +{{ game.roguelikeBonuses.productionMegacreditsBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionSteelBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionSteelBonus)">Steel prod +{{ game.roguelikeBonuses.productionSteelBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionTitaniumBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionTitaniumBonus)">Ti prod +{{ game.roguelikeBonuses.productionTitaniumBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionPlantsBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionPlantsBonus)">Plants prod +{{ game.roguelikeBonuses.productionPlantsBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionEnergyBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionEnergyBonus)">Energy prod +{{ game.roguelikeBonuses.productionEnergyBonus }}</span>
-      <span v-if="game.roguelikeBonuses.productionHeatBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionHeatBonus)">Heat prod +{{ game.roguelikeBonuses.productionHeatBonus }}</span>
-      <span :style="rogueColor(game.roguelikeBonuses.netCardDrawBonus)" title="Starting project cards">{{ game.roguelikeBonuses.startingCards }} cards</span>
-      <span v-if="game.roguelikeBonuses.corporationChoices > 2" :style="rogueColor(game.roguelikeBonuses.corporationChoices - 2)" title="Starting corporations to choose from">{{ game.roguelikeBonuses.corporationChoices }} corps</span>
-      <span v-if="game.roguelikeBonuses.preludeSlots > 0" :style="rogueColor(game.roguelikeBonuses.preludeSlots)">{{ game.roguelikeBonuses.preludeSlots }} prelude(s)</span>
-      <span v-if="game.roguelikeBonuses.cardCostIncrease > 0" :style="rogueColor(-game.roguelikeBonuses.cardCostIncrease)" title="Ascension card cost increase">Card cost +{{ game.roguelikeBonuses.cardCostIncrease }}M€</span>
-      <span v-if="game.roguelikeBonuses.masteredCount > 0" :style="rogueColor(1)" title="Mastered cards guaranteed in starting hand">{{ game.roguelikeBonuses.masteredCount }} mastered</span>
-      <span v-if="game.roguelikeBonuses.xpMultiplier > 1" style="color: #8cf;" title="XP multiplier from ascension">x{{ game.roguelikeBonuses.xpMultiplier.toFixed(1) }} XP</span>
-      <span v-if="game.roguelikeBonuses.startingUpgradePoints > 0" style="color: #8cf;" title="Bonus upgrade points at the start of each ascension cycle">+{{ game.roguelikeBonuses.startingUpgradePoints }} cycle pt{{ game.roguelikeBonuses.startingUpgradePoints === 1 ? '' : 's' }}</span>
-      <span v-if="game.roguelikeBonuses.seed" style="color: #ffd580; font-size: 12px;" title="Deterministic run seed">Seed: {{ game.roguelikeBonuses.seed }}</span>
+    <div v-if="game.roguelikeBonuses" style="margin: 6px auto; max-width: 1200px; padding: 8px 14px; background: rgba(244,164,96,0.1); border: 1px solid #f4a460; border-radius: 6px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 13px; color: #eee;">
+      <span style="color: #f4a460; font-weight: 800;">Gen {{ game.generation }} / {{ game.roguelikeBonuses.totalGenerations }}</span>
+      <span
+        v-if="game.roguelikeBonuses.winTRTarget"
+        :style="thisPlayer.terraformRating >= game.roguelikeBonuses.winTRTarget ? 'color: #4ade80; font-weight: 800;' : 'color: #ffd580; font-weight: 700;'"
+        title="Reach this TR by the end of the final generation to win, OR fully terraform Mars for a Bonus XP Victory!"
+      >
+        {{ thisPlayer.terraformRating >= game.roguelikeBonuses.winTRTarget ? '✓ ' : '' }}TR {{ thisPlayer.terraformRating }} / {{ game.roguelikeBonuses.winTRTarget }} · 🌍 Full TF
+      </span>
+      <span v-if="game.roguelikeBonuses.protocolHeat && game.roguelikeBonuses.protocolHeat > 0" style="color: #fb923c; font-weight: 700;" title="Active Mission Protocol Heat">
+        🔥 Heat {{ game.roguelikeBonuses.protocolHeat }}
+      </span>
+      <span v-if="game.roguelikeBonuses.xpMultiplier > 1" style="color: #8cf; font-weight: 600;" title="Total XP multiplier">
+        ×{{ game.roguelikeBonuses.xpMultiplier.toFixed(1) }} XP
+      </span>
       <LuckTooltip
         v-if="game.roguelikeBonuses.totalLuck !== undefined"
         :luck="game.roguelikeBonuses.totalLuck"
@@ -39,9 +29,18 @@
       <span
         v-if="game.roguelikeBonuses.eventChance !== undefined"
         :style="game.roguelikeBonuses.debugEvents ? 'color: #d6a4ff; font-size: 12px; font-weight: 600;' : 'color: #9be7ff; font-size: 12px;'"
-        title="Per-generation chance to trigger a Random Event (Mars Defense)">
-        👾 Events: {{ Math.round(game.roguelikeBonuses.eventChance * 100) }}%{{ game.roguelikeBonuses.debugEvents ? ' (DEBUG)' : '' }}
+        title="Per-generation chance to trigger a Random Event">
+        👾 {{ Math.round(game.roguelikeBonuses.eventChance * 100) }}%
       </span>
+      <button
+        type="button"
+        @click="showStartingBonuses = !showStartingBonuses"
+        title="Show or hide starting resource, production, and deck bonuses for this run"
+        style="padding: 3px 8px; font-size: 11px; font-weight: 700; background: rgba(15,23,42,0.55); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.35); border-radius: 4px; cursor: pointer;"
+      >
+        📊 Bonuses {{ showStartingBonuses ? '▲' : '▾' }}
+      </button>
+
       <div v-if="game.phase !== 'end'" style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
         <button
           v-if="game.roguelikeBonuses.blackMarket"
@@ -60,9 +59,9 @@
         <button
           type="button"
           @click="toggleDebugEvents"
-          title="Debug mode: automatically trigger Mars Defense every generation and allow instant manual triggers"
-          :style="game.roguelikeBonuses.debugEvents ? 'padding: 4px 8px; font-size: 11px; background: rgba(160,80,255,0.45); color: #f0dcff; border: 1px solid #b57bff; border-radius: 4px; cursor: pointer;' : 'padding: 4px 8px; font-size: 11px; background: rgba(255,255,255,0.08); color: #bbb; border: 1px solid rgba(255,255,255,0.25); border-radius: 4px; cursor: pointer;'">
-          🐛 Debug: {{ game.roguelikeBonuses.debugEvents ? 'ON' : 'OFF' }}
+          title="Debug mode: auto-trigger events and show instant manual triggers"
+          :style="game.roguelikeBonuses.debugEvents ? 'padding: 4px 8px; font-size: 11px; background: rgba(160,80,255,0.45); color: #f0dcff; border: 1px solid #b57bff; border-radius: 4px; cursor: pointer;' : 'padding: 4px 7px; font-size: 11px; background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; cursor: pointer;'">
+          🐛{{ game.roguelikeBonuses.debugEvents ? ' Debug ON' : '' }}
         </button>
         <button
           v-if="game.roguelikeBonuses.debugEvents"
@@ -78,7 +77,15 @@
           @click="triggerDebugMarket"
           title="Immediately stock/refresh and open the Orbital Black Market (works even on Gen 1)"
           style="padding: 4px 8px; font-size: 11px; background: rgba(168,85,247,0.32); color: #f5d0fe; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          🏪 Open Market
+          🏪 Market
+        </button>
+        <button
+          v-if="game.roguelikeBonuses.debugEvents"
+          type="button"
+          @click="triggerDebugDilemma"
+          title="Immediately trigger an FTL-style Orbital Dilemma choice event"
+          style="padding: 4px 8px; font-size: 11px; background: rgba(56,189,248,0.28); color: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-weight: 600;">
+          🧭 Dilemma
         </button>
         <button
           v-if="game.roguelikeBonuses.debugEvents"
@@ -116,9 +123,36 @@
           @click="abortRoguelikeRun"
           title="End run early and receive 50% of XP earned so far"
           style="padding: 4px 10px; font-size: 12px; background: rgba(170,68,68,0.85); color: #fff; border: 1px solid #c66; border-radius: 4px; cursor: pointer;">
-          Abort Run
+          Abort
         </button>
       </div>
+
+      <div
+        v-if="showStartingBonuses"
+        style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding-top: 6px; border-top: 1px solid rgba(244,164,96,0.25); font-size: 12px;"
+      >
+        <span :style="rogueColor(game.roguelikeBonuses.netTRBonus)">Start TR {{ game.roguelikeBonuses.startingTR }}</span>
+        <span :style="rogueColor(game.roguelikeBonuses.netMCBonus)">M€ {{ delta(game.roguelikeBonuses.netMCBonus) }}</span>
+        <span v-if="game.roguelikeBonuses.startingSteelBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingSteelBonus)">Steel +{{ game.roguelikeBonuses.startingSteelBonus }}</span>
+        <span v-if="game.roguelikeBonuses.startingTitaniumBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingTitaniumBonus)">Ti +{{ game.roguelikeBonuses.startingTitaniumBonus }}</span>
+        <span v-if="game.roguelikeBonuses.startingPlantsBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingPlantsBonus)">Plants +{{ game.roguelikeBonuses.startingPlantsBonus }}</span>
+        <span v-if="game.roguelikeBonuses.startingEnergyBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingEnergyBonus)">Energy +{{ game.roguelikeBonuses.startingEnergyBonus }}</span>
+        <span v-if="game.roguelikeBonuses.startingHeatBonus > 0" :style="rogueColor(game.roguelikeBonuses.startingHeatBonus)">Heat +{{ game.roguelikeBonuses.startingHeatBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionMegacreditsBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionMegacreditsBonus)">M€ prod +{{ game.roguelikeBonuses.productionMegacreditsBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionSteelBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionSteelBonus)">Steel prod +{{ game.roguelikeBonuses.productionSteelBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionTitaniumBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionTitaniumBonus)">Ti prod +{{ game.roguelikeBonuses.productionTitaniumBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionPlantsBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionPlantsBonus)">Plants prod +{{ game.roguelikeBonuses.productionPlantsBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionEnergyBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionEnergyBonus)">Energy prod +{{ game.roguelikeBonuses.productionEnergyBonus }}</span>
+        <span v-if="game.roguelikeBonuses.productionHeatBonus > 0" :style="rogueColor(game.roguelikeBonuses.productionHeatBonus)">Heat prod +{{ game.roguelikeBonuses.productionHeatBonus }}</span>
+        <span :style="rogueColor(game.roguelikeBonuses.netCardDrawBonus)">{{ game.roguelikeBonuses.startingCards }} cards</span>
+        <span v-if="game.roguelikeBonuses.corporationChoices > 2" :style="rogueColor(game.roguelikeBonuses.corporationChoices - 2)">{{ game.roguelikeBonuses.corporationChoices }} corps</span>
+        <span v-if="game.roguelikeBonuses.preludeSlots > 0" :style="rogueColor(game.roguelikeBonuses.preludeSlots)">{{ game.roguelikeBonuses.preludeSlots }} prelude(s)</span>
+        <span v-if="game.roguelikeBonuses.cardCostIncrease > 0" :style="rogueColor(-game.roguelikeBonuses.cardCostIncrease)">Card cost +{{ game.roguelikeBonuses.cardCostIncrease }}M€</span>
+        <span v-if="game.roguelikeBonuses.masteredCount > 0" :style="rogueColor(1)">{{ game.roguelikeBonuses.masteredCount }} mastered</span>
+        <span v-if="game.roguelikeBonuses.startingUpgradePoints > 0" style="color: #8cf;">+{{ game.roguelikeBonuses.startingUpgradePoints }} cycle pt{{ game.roguelikeBonuses.startingUpgradePoints === 1 ? '' : 's' }}</span>
+        <span v-if="game.roguelikeBonuses.seed" style="color: #ffd580;">Seed: {{ game.roguelikeBonuses.seed }}</span>
+      </div>
+
       <div
         v-if="game.roguelikeBonuses.chosenRelics && game.roguelikeBonuses.chosenRelics.length > 0"
         style="flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 6px; border-top: 1px solid rgba(244,164,96,0.25);">
@@ -181,8 +215,16 @@
       @accepted="onRandomEventResolved"
     />
 
+    <DilemmaModal
+      v-if="game.roguelikeBonuses && game.roguelikeBonuses.pendingDilemma && !game.roguelikeBonuses.pendingEvent && !game.roguelikeBonuses.pendingRelicDraft && !game.roguelikeBonuses.pendingContractDraft && game.phase !== 'end'"
+      :dilemma="game.roguelikeBonuses.pendingDilemma"
+      :player-id="playerView.id"
+      :player-mc="playerView.thisPlayer.megacredits"
+      @resolved="onRandomEventResolved"
+    />
+
     <BlackMarketModal
-      v-if="showBlackMarket && game.roguelikeBonuses && game.roguelikeBonuses.blackMarket && !game.roguelikeBonuses.pendingEvent && !game.roguelikeBonuses.pendingRelicDraft && !game.roguelikeBonuses.pendingContractDraft && game.phase !== 'end'"
+      v-if="showBlackMarket && game.roguelikeBonuses && game.roguelikeBonuses.blackMarket && !game.roguelikeBonuses.pendingEvent && !game.roguelikeBonuses.pendingRelicDraft && !game.roguelikeBonuses.pendingContractDraft && !game.roguelikeBonuses.pendingDilemma && game.phase !== 'end'"
       :market="game.roguelikeBonuses.blackMarket"
       :player-id="playerView.id"
       :player-mc="playerView.thisPlayer.megacredits"
@@ -201,9 +243,14 @@
     />
 
     <div v-if="game.phase === 'end'">
-      <div class="player-home-block">
+      <div class="player-home-block" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
         <DynamicTitle title="This game is over!" :color="thisPlayer.color" />
-        <a :href="'the-end?id='+ playerView.id" v-i18n>Go to game results</a>
+        <a
+          :href="'the-end?id=' + playerView.id"
+          style="display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 8px; background: linear-gradient(90deg, #16a34a, #22c55e); border: 1px solid #86efac; color: #fff; font-size: 15px; font-weight: 800; text-decoration: none;"
+        >
+          🏆 View Run Results &amp; Collect XP →
+        </a>
       </div>
     </div>
 
@@ -434,6 +481,7 @@ import LuckTooltip from '@/client/components/roguelike/LuckTooltip.vue';
 import ContractCard from '@/client/components/roguelike/ContractCard.vue';
 import ContractDraftModal from '@/client/components/roguelike/ContractDraftModal.vue';
 import BlackMarketModal from '@/client/components/roguelike/BlackMarketModal.vue';
+import DilemmaModal from '@/client/components/roguelike/DilemmaModal.vue';
 import MechanicTutorialModal from '@/client/components/roguelike/MechanicTutorialModal.vue';
 import {ALL_MECHANIC_TUTORIAL_IDS, MechanicTutorialId} from '@/common/roguelike/MechanicTutorials';
 
@@ -445,12 +493,13 @@ type PlayerHomeModel = {
   /** Current sort order of the hand, or undefined before the player picks one and after they reorder by hand. */
   handSortOrder: SortOrder | undefined;
   showBlackMarket: boolean;
+  showStartingBonuses: boolean;
   localDismissedTutorials: MechanicTutorialId[];
 }
 
 type ToggleableCardType = 'HAND' | 'ACTIVE' | 'AUTOMATED' | 'EVENT';
 
-const typeToDataModel: Record<ToggleableCardType, {key: Exclude<keyof PlayerHomeModel, 'handSortOrder' | 'showBlackMarket' | 'localDismissedTutorials'>, preference: keyof Preferences}> = {
+const typeToDataModel: Record<ToggleableCardType, {key: Exclude<keyof PlayerHomeModel, 'handSortOrder' | 'showBlackMarket' | 'showStartingBonuses' | 'localDismissedTutorials'>, preference: keyof Preferences}> = {
   HAND: {key: 'showHand', preference: 'hide_hand'},
   ACTIVE: {key: 'showActiveCards', preference: 'hide_active_cards'},
   AUTOMATED: {key: 'showAutomatedCards', preference: 'hide_automated_cards'},
@@ -469,6 +518,7 @@ export default defineComponent({
       showEventCards: !preferences.hide_event_cards,
       handSortOrder: undefined,
       showBlackMarket: false,
+      showStartingBonuses: false,
       localDismissedTutorials: [],
     };
   },
@@ -626,6 +676,7 @@ export default defineComponent({
     ContractCard,
     ContractDraftModal,
     BlackMarketModal,
+    DilemmaModal,
     MechanicTutorialModal,
   },
   methods: {
@@ -751,6 +802,20 @@ export default defineComponent({
         }
       } catch (e) {
         console.error('Error triggering debug market:', e);
+      }
+    },
+    async triggerDebugDilemma() {
+      try {
+        const res = await roguelikeFetch(`/${paths.API_ROGUELIKE_DEBUG_EVENT}`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({playerId: this.playerView.id, action: 'trigger_dilemma'}),
+        });
+        if (res.ok) {
+          vueRoot(this).updatePlayer();
+        }
+      } catch (e) {
+        console.error('Error triggering debug dilemma:', e);
       }
     },
     relicChipStyle(rarity: string): string {

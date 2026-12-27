@@ -16,8 +16,10 @@ import {
   rerollBlackMarket,
   rerollPendingRelicDraft,
   resolvePendingContractDraft,
+  resolvePendingDilemma,
   resolvePendingRelicDraft,
   resolvePendingRunEvent,
+  triggerOrbitalDilemma,
   triggerRandomEvent,
 } from '../roguelike/RunModifiers';
 import {isCardAutoActEligible} from '../roguelike/AutoActionCards';
@@ -392,6 +394,9 @@ export class ApiRoguelikeDebugEvent extends Handler {
       } else if (parsed.action === 'trigger_relic') {
         player.roguelikeData.debugEvents = true;
         queueRelicDraft(game, 'debug');
+      } else if (parsed.action === 'trigger_dilemma') {
+        player.roguelikeData.debugEvents = true;
+        triggerOrbitalDilemma(game, true);
       } else {
         player.roguelikeData.debugEvents = true;
         const requested = typeof parsed.eventType === 'string' &&
@@ -408,6 +413,7 @@ export class ApiRoguelikeDebugEvent extends Handler {
         debugMaxLuck: Boolean(player.roguelikeData.debugMaxLuck),
         pendingEvent: player.roguelikeData.pendingEvent ?? null,
         pendingRelicDraft: player.roguelikeData.pendingRelicDraft ?? null,
+        pendingDilemma: player.roguelikeData.pendingDilemma ?? null,
         blackMarket: player.roguelikeData.blackMarket ?? null,
         playerModel: Server.getPlayerModel(player),
       });
@@ -523,6 +529,63 @@ export class ApiRoguelikeMarketReroll extends Handler {
         ok: true,
         market: result.market,
         costPaid: result.costPaid,
+        playerModel: Server.getPlayerModel(player),
+      });
+    } catch (error) {
+      responses.internalServerError(req, res, error);
+    }
+  }
+}
+
+/**
+ * POST /api/roguelike/dilemma-choice
+ * Body: { playerId: string, dilemmaId: string, choiceId: string }
+ * Resolves a pending FTL-style Orbital Dilemma choice.
+ */
+export class ApiRoguelikeDilemmaChoice extends Handler {
+  public static readonly INSTANCE = new ApiRoguelikeDilemmaChoice();
+
+  public override async post(req: Request, res: Response, ctx: Context): Promise<void> {
+    try {
+      const rawBody = await readBody(req);
+      let parsed: {playerId?: unknown; dilemmaId?: unknown; choiceId?: unknown};
+      try {
+        parsed = JSON.parse(rawBody) as {playerId?: unknown; dilemmaId?: unknown; choiceId?: unknown};
+      } catch {
+        responses.badRequest(req, res, 'Invalid JSON body');
+        return;
+      }
+
+      if (typeof parsed.playerId !== 'string' || !isPlayerId(parsed.playerId)) {
+        responses.badRequest(req, res, 'Invalid playerId');
+        return;
+      }
+      if (typeof parsed.dilemmaId !== 'string' || !parsed.dilemmaId) {
+        responses.badRequest(req, res, 'Missing dilemmaId');
+        return;
+      }
+      if (typeof parsed.choiceId !== 'string' || !parsed.choiceId) {
+        responses.badRequest(req, res, 'Missing choiceId');
+        return;
+      }
+
+      const game = await ctx.gameLoader.getGame(parsed.playerId);
+      if (!game) {
+        responses.notFound(req, res, 'Game not found');
+        return;
+      }
+
+      const player = game.getPlayerById(parsed.playerId);
+      const result = resolvePendingDilemma(game, player, parsed.dilemmaId, parsed.choiceId);
+      if ('error' in result) {
+        responses.badRequest(req, res, result.error);
+        return;
+      }
+
+      game.save();
+      responses.writeJson(res, {
+        ok: true,
+        outcome: result.outcome,
         playerModel: Server.getPlayerModel(player),
       });
     } catch (error) {

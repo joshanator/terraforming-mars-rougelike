@@ -78,6 +78,16 @@ export interface RoguelikePlayerData {
   cardSellValueBonus?: Record<string, number>;
   /** Current generation's Mid-Run Orbital Black Market shop state */
   blackMarket?: import('./BlackMarket').BlackMarketState;
+  /** Contract IDs whose instant mid-run completion payout has already been awarded */
+  claimedContractIds?: RunContractId[];
+  /** Total Space-tagged project cards played this run (for Orbital Cascade synergy) */
+  spaceCardsPlayed?: number;
+  /** Currently active FTL-style Orbital Dilemma awaiting player choice */
+  pendingDilemma?: import('./RunDilemmas').PendingDilemma;
+  /** Dilemma IDs already resolved this run */
+  completedDilemmaIds?: import('./RunDilemmas').RunDilemmaId[];
+  /** Generations where an Orbital Dilemma has already triggered */
+  dilemmaGensTriggered?: number[];
 }
 
 /** Summary record of a completed roguelike run stored in profile.runHistory */

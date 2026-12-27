@@ -10,24 +10,35 @@
           {{ upgradesUnlocked }} upgrade{{ upgradesUnlocked === 1 ? '' : 's' }} unlocked
           · {{ ascensionNodesUnlocked }} ascension node{{ ascensionNodesUnlocked === 1 ? '' : 's' }}
         </p>
-        <div class="roguelike-play__seed-row">
-          <input
-            v-model="runSeed"
-            class="roguelike-play__seed-input"
-            placeholder="Optional seed (blank = random)"
-            maxlength="48"
+        <div style="margin-top: 10px;">
+          <button
+            type="button"
+            class="roguelike-play__seed-btn"
+            @click="showAdvancedOptions = !showAdvancedOptions"
           >
-          <button type="button" class="roguelike-play__seed-btn" @click="applyDailySeed">
-            📅 Daily Seed
-          </button>
-          <button v-if="runSeed" type="button" class="roguelike-play__seed-clear" @click="runSeed = ''">
-            Clear
+            ⚙️ Seed &amp; Debug{{ (runSeed || debugEvents) ? ' (Active)' : '' }} {{ showAdvancedOptions ? '▲' : '▾' }}
           </button>
         </div>
-        <label class="roguelike-play__debug-toggle" title="Auto-trigger Mars Defense every generation and show an instant trigger button in-game">
-          <input v-model="debugEvents" type="checkbox" @change="persistDebugEvents">
-          <span>🐛 Debug Mode: Auto-trigger Random Events (Mars Defense)</span>
-        </label>
+        <div v-if="showAdvancedOptions" style="margin-top: 8px;">
+          <div class="roguelike-play__seed-row">
+            <input
+              v-model="runSeed"
+              class="roguelike-play__seed-input"
+              placeholder="Optional seed (blank = random)"
+              maxlength="48"
+            >
+            <button type="button" class="roguelike-play__seed-btn" @click="applyDailySeed">
+              📅 Daily Seed
+            </button>
+            <button v-if="runSeed" type="button" class="roguelike-play__seed-clear" @click="runSeed = ''">
+              Clear
+            </button>
+          </div>
+          <label class="roguelike-play__debug-toggle" title="Auto-trigger Mars Defense every generation and show an instant trigger button in-game">
+            <input v-model="debugEvents" type="checkbox" @change="persistDebugEvents">
+            <span>🐛 Debug Mode: Auto-trigger Random Events (Mars Defense)</span>
+          </label>
+        </div>
       </div>
       <button
         type="button"
@@ -379,6 +390,7 @@ export default defineComponent({
       winTRTarget: ROGUELIKE_WIN_TR,
       allProtocols: ALL_RUN_PROTOCOLS,
       selectedProtocols: savedProtocols,
+      showAdvancedOptions: savedDebug,
     };
   },
   computed: {

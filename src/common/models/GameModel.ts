@@ -54,6 +54,7 @@ export type RoguelikeBonusesModel = {
   pendingEvent?: PendingRunEvent;
   pendingRelicDraft?: PendingRelicDraft;
   pendingContractDraft?: PendingContractDraft;
+  pendingDilemma?: import('../roguelike/RunDilemmas').PendingDilemma;
   eventChance?: number;
   eventRewardMultiplier?: number;
   completedEventsCount?: number;

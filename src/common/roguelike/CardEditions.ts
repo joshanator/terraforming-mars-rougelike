@@ -15,6 +15,8 @@ export const CardEdition = {
   TERRA_CHARGED: 'terra_charged',
   ECHO: 'echo',
   VINTAGE: 'vintage',
+  RESONANT: 'resonant',
+  MOMENTUM: 'momentum',
 } as const;
 export type CardEdition = typeof CardEdition[keyof typeof CardEdition];
 
@@ -68,6 +70,22 @@ export const CARD_EDITION_META: Record<CardEdition, CardEditionMeta> = {
     description: 'Sells for extra M€ via Sell Patents or Orbital Scrapper, and appreciates +2 M€ each generation held in hand!',
     accentColor: '#2dd4bf',
   },
+  resonant: {
+    id: 'resonant',
+    label: 'Resonant',
+    shortBadge: '🔮 +1 DRAW',
+    icon: '🔮',
+    description: 'Immediately draws 1 project card when played.',
+    accentColor: '#a78bfa',
+  },
+  momentum: {
+    id: 'momentum',
+    label: 'Momentum',
+    shortBadge: '🔥 +2/PLAY',
+    icon: '🔥',
+    description: 'Grants +2 M€ for each project card already played this generation (max +16 M€). Rewards sequencing!',
+    accentColor: '#fb923c',
+  },
 };
 
 export const ALL_CARD_EDITIONS: ReadonlyArray<CardEdition> = [
@@ -76,6 +94,8 @@ export const ALL_CARD_EDITIONS: ReadonlyArray<CardEdition> = [
   CardEdition.TERRA_CHARGED,
   CardEdition.ECHO,
   CardEdition.VINTAGE,
+  CardEdition.RESONANT,
+  CardEdition.MOMENTUM,
 ];
 
 /** Base chance (2%) for a newly drawn project card to roll a Card Edition. */
@@ -113,33 +133,43 @@ export function rollVintageSellValueBonus(
 
 /**
  * Compute Card Edition roll weights (summing to 100%) given total Luck.
- * Low Luck favors Overclocked/Gilded/Vintage; higher Luck boosts Terra-Charged and Echo.
+ * Low Luck favors Overclocked/Gilded/Vintage/Resonant/Momentum; higher Luck boosts Terra-Charged and Echo.
  */
 export function getCardEditionWeights(luck: number = 0): Record<CardEdition, number> {
   const safeLuck = Math.max(0, luck);
   const t = Math.min(1, safeLuck / 100);
-  const overclocked = Math.round(36 - 10 * t); // 36 -> 26
-  const gilded = Math.round(26 - 4 * t);       // 26 -> 22
-  const vintage = Math.round(18 - 4 * t);      // 18 -> 14
-  const terra_charged = Math.round(14 + 9 * t); // 14 -> 23
-  const echo = Math.max(1, 100 - overclocked - gilded - vintage - terra_charged); // 6 -> 15
-  return {overclocked, gilded, vintage, terra_charged, echo};
+  const overclocked = Math.round(24 - 6 * t);  // 24 -> 18
+  const gilded = Math.round(18 - 4 * t);       // 18 -> 14
+  const vintage = Math.round(14 - 3 * t);      // 14 -> 11
+  const resonant = Math.round(14 - 2 * t);     // 14 -> 12
+  const momentum = Math.round(12 - 2 * t);     // 12 -> 10
+  const terra_charged = Math.round(12 + 9 * t); // 12 -> 21
+  const echo = Math.max(1, 100 - overclocked - gilded - vintage - resonant - momentum - terra_charged); // 6 -> 14
+  return {overclocked, gilded, vintage, resonant, momentum, terra_charged, echo};
 }
 
 /**
  * Roll a Card Edition weighted by Luck.
- * Low Luck favors Overclocked/Gilded/Vintage; higher Luck boosts Terra-Charged and Echo.
  */
 export function rollCardEdition(
   nextInt: (max: number) => number,
   luck: number = 0,
 ): CardEdition {
   const weights = getCardEditionWeights(luck);
-  const total = weights.overclocked + weights.gilded + weights.vintage + weights.terra_charged + weights.echo;
+  const total =
+    weights.overclocked +
+    weights.gilded +
+    weights.vintage +
+    weights.resonant +
+    weights.momentum +
+    weights.terra_charged +
+    weights.echo;
   let roll = nextInt(total);
   if ((roll -= weights.overclocked) < 0) return CardEdition.OVERCLOCKED;
   if ((roll -= weights.gilded) < 0) return CardEdition.GILDED;
   if ((roll -= weights.vintage) < 0) return CardEdition.VINTAGE;
+  if ((roll -= weights.resonant) < 0) return CardEdition.RESONANT;
+  if ((roll -= weights.momentum) < 0) return CardEdition.MOMENTUM;
   if ((roll -= weights.terra_charged) < 0) return CardEdition.TERRA_CHARGED;
   return CardEdition.ECHO;
 }

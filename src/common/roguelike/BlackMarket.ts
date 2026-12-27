@@ -15,6 +15,8 @@ export type BlackMarketOfferKind =
   | 'forge_overclocked'
   | 'forge_gilded'
   | 'forge_vintage'
+  | 'forge_resonant'
+  | 'forge_momentum'
   | 'forge_terra_charged'
   | 'forge_echo'
   | 'scrap_and_draw'
@@ -99,6 +101,26 @@ export const BLACK_MARKET_OFFERS: ReadonlyArray<BlackMarketOfferDef> = [
     description: 'Imbue 1 card in hand with 💎 Vintage (variable high sell value + grows +2 M€ each gen held!).',
     requiresHandCard: true,
     forgeEdition: CardEdition.VINTAGE,
+  },
+  {
+    kind: 'forge_resonant',
+    slot: 'forge',
+    name: 'Resonance Lens',
+    icon: '🔮',
+    cost: 9,
+    description: 'Imbue 1 card in hand with 🔮 Resonant (+1 card draw immediately on play).',
+    requiresHandCard: true,
+    forgeEdition: CardEdition.RESONANT,
+  },
+  {
+    kind: 'forge_momentum',
+    slot: 'forge',
+    name: 'Momentum Capacitor',
+    icon: '🔥',
+    cost: 10,
+    description: 'Imbue 1 card in hand with 🔥 Momentum (+2 M€ per card already played this gen, max +16 M€).',
+    requiresHandCard: true,
+    forgeEdition: CardEdition.MOMENTUM,
   },
   {
     kind: 'forge_terra_charged',

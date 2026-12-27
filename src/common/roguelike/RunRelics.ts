@@ -56,6 +56,16 @@ export type RunRelicId =
   | 'relic_syn_prismatic_conduit'
   | 'relic_syn_chronos_overdrive'
   | 'relic_syn_singularity_prism'
+  | 'relic_syn_orbital_cascade'
+  | 'relic_syn_event_broker'
+  | 'relic_syn_science_subsidy'
+  | 'relic_syn_thermal_bloom'
+  | 'relic_syn_oceanic_currents'
+  | 'relic_syn_city_network'
+  | 'relic_syn_vintage_curator'
+  | 'relic_syn_earth_syndicate'
+  | 'relic_syn_jovian_amplifier'
+  | 'relic_syn_terra_overdrive'
   | 'relic_pact_obsidian_core'
   | 'relic_pact_blood_reactor'
   | 'relic_pact_void_engine';
@@ -112,7 +122,7 @@ export interface RunRelicDef {
 /** Pending relic draft presented in the visual RelicDraftModal. */
 export interface PendingRelicDraft {
   id: string;
-  source: 'supply_drop' | 'mars_defense' | 'debug';
+  source: 'supply_drop' | 'mars_defense' | 'contract' | 'dilemma' | 'debug';
   generation: number;
   luck: number;
   choices: RunRelicId[];
@@ -608,6 +618,106 @@ export const RUN_RELICS: ReadonlyArray<RunRelicDef> = [
     description: 'PASSIVE: Every project card gives +3 M€ & +1 Heat; every 4th card per gen grants +1 TR!',
     flavor: 'Bends causality so every single card you play accelerates the entire planet.',
     icon: 'monolith',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_orbital_cascade',
+    name: 'Orbital Cascade',
+    category: 'synergy',
+    rarity: RelicRarity.RARE,
+    description: 'PASSIVE: Every 2nd Space-tagged card you play raises Temperature +1 step!',
+    flavor: 'Aerobraking cargo pods superheat the upper atmosphere on every second orbital drop.',
+    icon: 'planet',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_event_broker',
+    name: 'Event Horizon Broker',
+    category: 'synergy',
+    rarity: RelicRarity.UNCOMMON,
+    description: 'PASSIVE: Whenever you play an Event card, gain +3 M€ & draw 1 card.',
+    flavor: 'Crisis profiteers turn every single-use contract into fresh capital and intel.',
+    icon: 'economy',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_science_subsidy',
+    name: 'Quantum Grant Office',
+    category: 'synergy',
+    rarity: RelicRarity.RARE,
+    description: 'PASSIVE: Playing a Science-tagged card grants +2 M€ per Science tag you own (max +10 M€).',
+    flavor: 'Peer-reviewed breakthroughs unlock exponentially larger research stipends.',
+    icon: 'science',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_thermal_bloom',
+    name: 'Thermal Bloom Reactor',
+    category: 'synergy',
+    rarity: RelicRarity.RARE,
+    description: 'PASSIVE: Whenever you place a Greenery tile, gain +4 Heat & +3 M€.',
+    flavor: 'Exothermic flora warm the regolith while pumping oxygen into the sky.',
+    icon: 'bio',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_oceanic_currents',
+    name: 'Hydro-Thermal Currents',
+    category: 'synergy',
+    rarity: RelicRarity.RARE,
+    description: 'PASSIVE: Whenever you place an Ocean tile, gain +2 Plants & +3 Heat.',
+    flavor: 'Warm coastal currents jump-start both lichen beds and atmospheric warming.',
+    icon: 'ocean',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_city_network',
+    name: 'Metro Transit Grid',
+    category: 'synergy',
+    rarity: RelicRarity.UNCOMMON,
+    description: 'PASSIVE: Whenever you place a City tile, gain +5 M€ & +1 M€ production.',
+    flavor: 'Maglev domes link every new settlement into a self-funding trade network.',
+    icon: 'economy',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_vintage_curator',
+    name: 'Antique Auction House',
+    category: 'synergy',
+    rarity: RelicRarity.RARE,
+    description: 'PASSIVE: Selling any card grants +3 extra M€; selling a 💎 Vintage card also draws 1 card & grants +5 Luck!',
+    flavor: 'Collectors on Earth pay fortunes for weathered Martian blueprints.',
+    icon: 'luck',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_earth_syndicate',
+    name: 'Earth Trade Consortium',
+    category: 'synergy',
+    rarity: RelicRarity.UNCOMMON,
+    description: 'PASSIVE: Whenever you play an Earth-tagged card, gain +4 M€.',
+    flavor: 'Terrestrial megabanks match every Earth-backed investment on Mars.',
+    icon: 'economy',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_jovian_amplifier',
+    name: 'Jovian Warp Beacon',
+    category: 'synergy',
+    rarity: RelicRarity.EPIC,
+    description: 'PASSIVE: Whenever you play a Jovian-tagged card, gain +1 TR & +2 Titanium.',
+    flavor: 'Outer-system freighters deliver rare alloys and prestige straight to Mars.',
+    icon: 'planet',
+    isTriggered: true,
+  },
+  {
+    id: 'relic_syn_terra_overdrive',
+    name: 'Planetary Overdrive',
+    category: 'synergy',
+    rarity: RelicRarity.EPIC,
+    description: 'PASSIVE: Whenever you place a Greenery or Ocean tile, gain +3 M€ & +1 Plant.',
+    flavor: 'Every terraforming milestone feeds momentum directly into the next.',
+    icon: 'planet',
     isTriggered: true,
   },
   // ── HIGH-STAKES PACT RELICS (Power at a Real Cost) ──

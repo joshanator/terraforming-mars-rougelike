@@ -326,6 +326,10 @@ export default defineComponent({
         return base + 'background: linear-gradient(90deg, #b45309, #f59e0b); color: #fffbeb; border: 1px solid #fde047;';
       case 'vintage':
         return base + 'background: linear-gradient(90deg, #0f766e, #14b8a6); color: #ccfbf1; border: 1px solid #5eead4;';
+      case 'resonant':
+        return base + 'background: linear-gradient(90deg, #6d28d9, #a78bfa); color: #f5f3ff; border: 1px solid #c4b5fd;';
+      case 'momentum':
+        return base + 'background: linear-gradient(90deg, #c2410c, #fb923c); color: #fff7ed; border: 1px solid #fdba74;';
       case 'terra_charged':
         return base + 'background: linear-gradient(90deg, #15803d, #22c55e); color: #dcfce7; border: 1px solid #86efac;';
       case 'echo':
@@ -356,6 +360,10 @@ export default defineComponent({
           return 'box-shadow: 0 0 0 2.5px #fbbf24, 0 0 16px rgba(251,191,36,0.8); border-radius: 10px;';
         case 'vintage':
           return 'box-shadow: 0 0 0 2.5px #2dd4bf, 0 0 16px rgba(45,212,191,0.8); border-radius: 10px;';
+        case 'resonant':
+          return 'box-shadow: 0 0 0 2.5px #a78bfa, 0 0 16px rgba(167,139,250,0.8); border-radius: 10px;';
+        case 'momentum':
+          return 'box-shadow: 0 0 0 2.5px #fb923c, 0 0 16px rgba(251,146,60,0.8); border-radius: 10px;';
         case 'terra_charged':
           return 'box-shadow: 0 0 0 2.5px #4ade80, 0 0 16px rgba(74,222,128,0.75); border-radius: 10px;';
         case 'echo':

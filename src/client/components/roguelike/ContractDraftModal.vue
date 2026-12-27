@@ -114,6 +114,12 @@
           <div class="contract-card-req-box">
             <div class="contract-card-req-label">OBJECTIVE</div>
             <div class="contract-card-req-text">{{ contract.description }}</div>
+            <div
+              v-if="contract.inRunReward"
+              style="margin-top: 6px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.15); font-size: 11px; font-weight: 800; color: #fde047;"
+            >
+              ⚡ Instant: {{ contract.inRunReward.summary }}
+            </div>
           </div>
 
           <div class="contract-card-cta">

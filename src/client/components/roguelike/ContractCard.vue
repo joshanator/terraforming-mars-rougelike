@@ -79,6 +79,12 @@
       <div class="contract-mini-info">
         <div class="contract-mini-name">{{ contract.name }}</div>
         <div class="contract-mini-req">{{ contract.description }}</div>
+        <div
+          v-if="contract.inRunRewardSummary"
+          style="font-size: 10px; font-weight: 700; color: #fde047; margin-top: 2px;"
+        >
+          ⚡ {{ contract.inRunRewardSummary }}
+        </div>
       </div>
     </div>
 

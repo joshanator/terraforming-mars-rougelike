@@ -47,6 +47,18 @@ export type ContractIcon =
   | 'trophy'
   | 'planet';
 
+export interface ContractInRunReward {
+  megacredits?: number;
+  steel?: number;
+  titanium?: number;
+  plants?: number;
+  heat?: number;
+  tr?: number;
+  drawCards?: number;
+  relicDraft?: boolean;
+  summary: string;
+}
+
 export interface RunContractDef {
   id: RunContractId;
   name: string;
@@ -55,6 +67,7 @@ export interface RunContractDef {
   description: string;
   target: number;
   xpBonus: number;
+  inRunReward: ContractInRunReward;
 }
 
 export interface RunContractProgress {
@@ -67,6 +80,7 @@ export interface RunContractProgress {
   target: number;
   completed: boolean;
   xpBonus: number;
+  inRunRewardSummary: string;
 }
 
 /** Pending contract draft presented at run start via ContractDraftModal. */
@@ -122,6 +136,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 6+ cards',
     target: 6,
     xpBonus: 40,
+    inRunReward: {megacredits: 6, drawCards: 1, summary: '+6 M€, Draw 1'},
   },
   {
     id: 'contract_tile_pioneer',
@@ -131,6 +146,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Place 2+ tiles on Mars',
     target: 2,
     xpBonus: 40,
+    inRunReward: {megacredits: 4, steel: 2, summary: '+4 M€, +2 Steel'},
   },
   {
     id: 'contract_prod_builder',
@@ -140,6 +156,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Reach 6+ total production',
     target: 6,
     xpBonus: 40,
+    inRunReward: {megacredits: 7, summary: '+7 M€'},
   },
   {
     id: 'contract_tr_climber',
@@ -149,6 +166,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Gain +12 TR above starting TR',
     target: 12,
     xpBonus: 35,
+    inRunReward: {megacredits: 6, plants: 2, summary: '+6 M€, +2 Plants'},
   },
 
   // ── Uncommon: Build-focused archetype goals ─────────────────────────────
@@ -160,6 +178,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 4+ Space tags',
     target: 4,
     xpBonus: 50,
+    inRunReward: {titanium: 3, drawCards: 1, summary: '+3 Ti, Draw 1'},
   },
   {
     id: 'contract_science_guild',
@@ -169,6 +188,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 3+ Science tags',
     target: 3,
     xpBonus: 50,
+    inRunReward: {megacredits: 8, drawCards: 2, summary: '+8 M€, Draw 2'},
   },
   {
     id: 'contract_builder_union',
@@ -178,6 +198,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 5+ Building tags',
     target: 5,
     xpBonus: 50,
+    inRunReward: {steel: 4, megacredits: 5, summary: '+4 Steel, +5 M€'},
   },
   {
     id: 'contract_green_thumb',
@@ -187,6 +208,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Place 3+ Greenery tiles',
     target: 3,
     xpBonus: 55,
+    inRunReward: {plants: 4, tr: 1, summary: '+4 Plants, +1 TR'},
   },
 
   // ── Rare: Ambitious engine & parameter goals ────────────────────────────
@@ -198,6 +220,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 16+ cards',
     target: 16,
     xpBonus: 80,
+    inRunReward: {megacredits: 14, drawCards: 2, summary: '+14 M€, Draw 2'},
   },
   {
     id: 'contract_max_temp',
@@ -207,6 +230,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Max Temperature (+8°C)',
     target: 1,
     xpBonus: 85,
+    inRunReward: {megacredits: 12, tr: 2, summary: '+12 M€, +2 TR'},
   },
   {
     id: 'contract_max_oxygen',
@@ -216,6 +240,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Max Oxygen (14%)',
     target: 1,
     xpBonus: 85,
+    inRunReward: {megacredits: 12, tr: 2, summary: '+12 M€, +2 TR'},
   },
   {
     id: 'contract_max_oceans',
@@ -225,6 +250,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Max Oceans (9)',
     target: 1,
     xpBonus: 85,
+    inRunReward: {megacredits: 12, plants: 4, tr: 1, summary: '+12 M€, +4 Plants, +1 TR'},
   },
 
   // ── Epic: High-payout mastery contracts ─────────────────────────────────
@@ -236,6 +262,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Earn 50+ VP above starting TR',
     target: 50,
     xpBonus: 125,
+    inRunReward: {megacredits: 16, relicDraft: true, summary: '+16 M€ & 🎁 Relic Draft'},
   },
   {
     id: 'contract_industrial_titan',
@@ -245,6 +272,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Reach 18+ total production',
     target: 18,
     xpBonus: 130,
+    inRunReward: {megacredits: 15, relicDraft: true, summary: '+15 M€ & 🎁 Relic Draft'},
   },
   {
     id: 'contract_forest_world',
@@ -254,6 +282,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Place 6+ Greenery tiles',
     target: 6,
     xpBonus: 135,
+    inRunReward: {tr: 2, relicDraft: true, summary: '+2 TR & 🎁 Relic Draft'},
   },
 
   // ── Legendary: Huge bounty jackpots ─────────────────────────────────────
@@ -265,6 +294,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Play 22+ cards',
     target: 22,
     xpBonus: 200,
+    inRunReward: {megacredits: 22, drawCards: 2, relicDraft: true, summary: '+22 M€, Draw 2 & 🎁 Relic'},
   },
   {
     id: 'contract_full_terraform',
@@ -274,6 +304,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Max Temp, Oxygen & Oceans',
     target: 3,
     xpBonus: 220,
+    inRunReward: {megacredits: 25, tr: 2, relicDraft: true, summary: '+25 M€, +2 TR & 🎁 Relic'},
   },
   // ── Mythic: Ultimate endgame mastery contract ───────────────────────────
   {
@@ -284,6 +315,7 @@ export const RUN_CONTRACTS: ReadonlyArray<RunContractDef> = [
     description: 'Max all 3 Globals & earn 75+ VP',
     target: 4,
     xpBonus: 360,
+    inRunReward: {megacredits: 35, tr: 3, relicDraft: true, summary: '+35 M€, +3 TR & 🎁 Relic'},
   },
 ];
 
@@ -439,6 +471,7 @@ export function evaluateContractProgress(
     target: def.target,
     completed: current >= def.target,
     xpBonus: def.xpBonus,
+    inRunRewardSummary: def.inRunReward.summary,
   };
 }
 

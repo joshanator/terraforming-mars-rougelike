@@ -50,6 +50,12 @@ import {
   rollContractChoices,
 } from '../../common/roguelike/RunContracts';
 import {
+  DILEMMA_GENERATIONS,
+  PendingDilemma,
+  getRunDilemma,
+  rollRunDilemma,
+} from '../../common/roguelike/RunDilemmas';
+import {
   ALL_RUN_EVENT_TYPES,
   CompletedRunEvent,
   PendingRunEvent,
@@ -374,6 +380,9 @@ export function onRoguelikeCardPlayed(player: IPlayer, card: ICard): void {
     return;
   }
 
+  const count = (player.roguelikeData.cardsPlayedThisGen ?? 0) + 1;
+  player.roguelikeData.cardsPlayedThisGen = count;
+
   const edition = player.roguelikeData.cardEditions?.[card.name];
   if (edition === 'gilded') {
     player.stock.add(Resource.MEGACREDITS, 6, {log: true});
@@ -381,62 +390,106 @@ export function onRoguelikeCardPlayed(player: IPlayer, card: ICard): void {
   } else if (edition === 'terra_charged') {
     player.increaseTerraformRating(1, {log: true});
     player.game.log('🌍 Terra-Charged Edition: ${0} gained +1 TR from ${1}!', (b) => b.player(player).card(card));
+  } else if (edition === 'resonant') {
+    player.drawCard(1);
+    player.game.log('🔮 Resonant Edition: ${0} drew 1 card from ${1}!', (b) => b.player(player).card(card));
+  } else if (edition === 'momentum') {
+    const bonusMc = Math.min(16, count * 2);
+    player.stock.add(Resource.MEGACREDITS, bonusMc, {log: true});
+    player.game.log('🔥 Momentum Edition: ${0} gained +${1} M€ (card #${2} this gen) from ${3}!', (b) =>
+      b.player(player).number(bonusMc).number(count).card(card),
+    );
   }
 
   const relics = player.roguelikeData.chosenRelics;
-  if (!relics || relics.length === 0) {
-    return;
-  }
-
-  const tags = card.tags ?? [];
-  if (relics.includes('relic_syn_orbital_reclaimer')) {
+  if (relics && relics.length > 0) {
+    const tags = card.tags ?? [];
     const spaceTags = tags.filter((t) => t === Tag.SPACE).length;
-    if (spaceTags > 0) {
+    if (relics.includes('relic_syn_orbital_reclaimer') && spaceTags > 0) {
       player.stock.add(Resource.TITANIUM, spaceTags, {log: true});
     }
-  }
-  if (relics.includes('relic_syn_mycelial_symbiont')) {
-    const bioTags = tags.filter((t) => t === Tag.PLANT || t === Tag.MICROBE).length;
-    if (bioTags > 0) {
-      player.stock.add(Resource.PLANTS, bioTags * 2, {log: true});
+    if (relics.includes('relic_syn_orbital_cascade') && spaceTags > 0) {
+      const nextSpaceCount = (player.roguelikeData.spaceCardsPlayed ?? 0) + 1;
+      player.roguelikeData.spaceCardsPlayed = nextSpaceCount;
+      if (nextSpaceCount % 2 === 0) {
+        player.game.increaseTemperature(player, 1);
+        player.game.log('☄️ Orbital Cascade triggered: +1 Temperature on Space card #${0}!', (b) => b.number(nextSpaceCount));
+      }
     }
-  }
-  if (relics.includes('relic_syn_quantum_compiler')) {
+    if (relics.includes('relic_syn_mycelial_symbiont')) {
+      const bioTags = tags.filter((t) => t === Tag.PLANT || t === Tag.MICROBE).length;
+      if (bioTags > 0) {
+        player.stock.add(Resource.PLANTS, bioTags * 2, {log: true});
+      }
+    }
     const sciTags = tags.filter((t) => t === Tag.SCIENCE).length;
-    if (sciTags > 0) {
+    if (relics.includes('relic_syn_quantum_compiler') && sciTags > 0) {
       player.stock.add(Resource.MEGACREDITS, sciTags * 4, {log: true});
     }
-  }
-  if (relics.includes('relic_syn_kinetic_capacitor') && card.type === CardType.EVENT) {
-    player.stock.add(Resource.MEGACREDITS, 3, {log: true});
-    player.stock.add(Resource.HEAT, 2, {log: true});
-  }
-  if (relics.includes('relic_syn_prismatic_conduit') && tags.length >= 2) {
-    player.drawCard(1);
-  }
-  if (relics.includes('relic_syn_singularity_prism')) {
-    player.stock.add(Resource.MEGACREDITS, 3, {log: true});
-    player.stock.add(Resource.HEAT, 1, {log: true});
-    const count = (player.roguelikeData.cardsPlayedThisGen ?? 0) + 1;
-    player.roguelikeData.cardsPlayedThisGen = count;
-    if (count % 4 === 0) {
-      player.increaseTerraformRating(1);
-      player.game.log('✦ Singularity Prism triggered (+1 TR on 4th card this generation)!', () => {});
+    if (relics.includes('relic_syn_science_subsidy') && sciTags > 0) {
+      const totalSci = Math.max(1, player.tags.count(Tag.SCIENCE, 'raw'));
+      const grant = Math.min(10, totalSci * 2);
+      player.stock.add(Resource.MEGACREDITS, grant, {log: true});
+    }
+    if (relics.includes('relic_syn_kinetic_capacitor') && card.type === CardType.EVENT) {
+      player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+      player.stock.add(Resource.HEAT, 2, {log: true});
+    }
+    if (relics.includes('relic_syn_event_broker') && card.type === CardType.EVENT) {
+      player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+      player.drawCard(1);
+    }
+    if (relics.includes('relic_syn_earth_syndicate') && tags.includes(Tag.EARTH)) {
+      player.stock.add(Resource.MEGACREDITS, 4, {log: true});
+    }
+    if (relics.includes('relic_syn_jovian_amplifier') && tags.includes(Tag.JOVIAN)) {
+      player.increaseTerraformRating(1, {log: true});
+      player.stock.add(Resource.TITANIUM, 2, {log: true});
+    }
+    if (relics.includes('relic_syn_prismatic_conduit') && tags.length >= 2) {
+      player.drawCard(1);
+    }
+    if (relics.includes('relic_syn_singularity_prism')) {
+      player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+      player.stock.add(Resource.HEAT, 1, {log: true});
+      if (count % 4 === 0) {
+        player.increaseTerraformRating(1);
+        player.game.log('✦ Singularity Prism triggered (+1 TR on 4th card this generation)!', () => {});
+      }
     }
   }
+
+  checkAndClaimCompletedContracts(player.game, player);
 }
 
 /**
  * Trigger passive Synergy Relics whenever a solo roguelike player places a tile on Mars.
  */
-export function onRoguelikeTilePlaced(player: IPlayer): void {
+export function onRoguelikeTilePlaced(player: IPlayer, tileType?: TileType): void {
   const relics = player.roguelikeData?.chosenRelics;
-  if (!relics || relics.length === 0) {
-    return;
+  if (relics && relics.length > 0) {
+    if (relics.includes('relic_syn_geothermal_dynamo')) {
+      player.stock.add(Resource.MEGACREDITS, 4, {log: true});
+    }
+    if (relics.includes('relic_syn_thermal_bloom') && tileType === TileType.GREENERY) {
+      player.stock.add(Resource.HEAT, 4, {log: true});
+      player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+    }
+    if (relics.includes('relic_syn_oceanic_currents') && tileType === TileType.OCEAN) {
+      player.stock.add(Resource.PLANTS, 2, {log: true});
+      player.stock.add(Resource.HEAT, 3, {log: true});
+    }
+    if (relics.includes('relic_syn_city_network') && tileType === TileType.CITY) {
+      player.stock.add(Resource.MEGACREDITS, 5, {log: true});
+      player.production.add(Resource.MEGACREDITS, 1, {log: true});
+    }
+    if (relics.includes('relic_syn_terra_overdrive') && (tileType === TileType.GREENERY || tileType === TileType.OCEAN)) {
+      player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+      player.stock.add(Resource.PLANTS, 1, {log: true});
+    }
   }
-  if (relics.includes('relic_syn_geothermal_dynamo')) {
-    player.stock.add(Resource.MEGACREDITS, 4, {log: true});
-  }
+
+  checkAndClaimCompletedContracts(player.game, player);
 }
 
 /**
@@ -468,7 +521,7 @@ export function openBlackMarketNow(game: IGame): BlackMarketState | undefined {
 
 /**
  * Trigger start-of-generation Synergy Relics, refresh the Orbital Black Market (Gen 2+),
- * and reset per-generation counters.
+ * queue Orbital Dilemmas on milestone generations, and reset per-generation counters.
  */
 export function onRoguelikeGenerationStart(game: IGame): void {
   if (!game.isSoloMode() || !game.gameOptions.roguelikeProfileId) {
@@ -513,6 +566,9 @@ export function onRoguelikeGenerationStart(game: IGame): void {
     player.stock.add(Resource.MEGACREDITS, 5, {log: true});
     game.log('⏳ Chronos Overdrive triggered (+1 TR & +5 M€ for Gen ${0})', (b) => b.number(game.generation));
   }
+
+  checkAndClaimCompletedContracts(game, player);
+  maybeTriggerOrbitalDilemma(game);
 }
 
 /**
@@ -1190,4 +1246,346 @@ export function resolvePendingRunEvent(
   }
 
   return {score, reward, rewardSummary, completed, relicDropped};
+}
+
+/**
+ * Evaluate active Mission Contracts mid-run and immediately award in-run payouts
+ * for any newly completed contract (once per contract per run).
+ */
+export function checkAndClaimCompletedContracts(game: IGame, player: IPlayer): RunContractId[] {
+  const data = player.roguelikeData;
+  if (!data || !data.contracts || data.contracts.length === 0) {
+    return [];
+  }
+  const claimed = new Set<RunContractId>(data.claimedContractIds ?? []);
+  const progressList = getLiveContractProgress(game, player);
+  const newlyClaimed: RunContractId[] = [];
+
+  for (const item of progressList) {
+    if (!item.completed || claimed.has(item.id)) {
+      continue;
+    }
+    const def = getRunContract(item.id);
+    if (!def) {
+      continue;
+    }
+    claimed.add(item.id);
+    newlyClaimed.push(item.id);
+
+    const r = def.inRunReward;
+    if (r.megacredits) {
+      player.stock.add(Resource.MEGACREDITS, r.megacredits, {log: true});
+    }
+    if (r.steel) {
+      player.stock.add(Resource.STEEL, r.steel, {log: true});
+    }
+    if (r.titanium) {
+      player.stock.add(Resource.TITANIUM, r.titanium, {log: true});
+    }
+    if (r.plants) {
+      player.stock.add(Resource.PLANTS, r.plants, {log: true});
+    }
+    if (r.heat) {
+      player.stock.add(Resource.HEAT, r.heat, {log: true});
+    }
+    if (r.tr) {
+      player.increaseTerraformRating(r.tr, {log: true});
+    }
+    if (r.drawCards) {
+      player.drawCard(r.drawCards);
+    }
+    if (r.relicDraft && !data.pendingRelicDraft) {
+      queueRelicDraft(game, 'contract');
+    }
+    game.log('📜 Contract Completed: ${0} → ${1}!', (b) => b.string(def.name).string(r.summary));
+  }
+
+  if (newlyClaimed.length > 0) {
+    data.claimedContractIds = Array.from(claimed);
+  }
+  return newlyClaimed;
+}
+
+/**
+ * Immediately queue an FTL-style Orbital Dilemma on the player.
+ */
+export function triggerOrbitalDilemma(game: IGame, force: boolean = false): PendingDilemma | undefined {
+  if (!game.isSoloMode() || !game.gameOptions.roguelikeProfileId) {
+    return undefined;
+  }
+  const player = game.players[0];
+  const data = player?.roguelikeData;
+  if (!data) {
+    return undefined;
+  }
+  if (data.pendingDilemma && !force) {
+    return data.pendingDilemma;
+  }
+  const def = rollRunDilemma((max) => game.rng.nextInt(max), data.completedDilemmaIds ?? []);
+  const pending: PendingDilemma = {
+    id: `dilemma_g${game.generation}_${def.id}_${game.rng.nextInt(100000)}`,
+    dilemmaId: def.id,
+    generation: game.generation,
+    title: def.title,
+    eyebrow: def.eyebrow,
+    icon: def.icon,
+    narrative: def.narrative,
+    choices: def.choices,
+  };
+  data.pendingDilemma = pending;
+  const triggered = new Set(data.dilemmaGensTriggered ?? []);
+  triggered.add(game.generation);
+  data.dilemmaGensTriggered = Array.from(triggered);
+  return pending;
+}
+
+/**
+ * Queue an Orbital Dilemma on milestone generations (Gen 3 and Gen 7) if not yet triggered.
+ */
+export function maybeTriggerOrbitalDilemma(game: IGame): PendingDilemma | undefined {
+  if (!game.isSoloMode() || !game.gameOptions.roguelikeProfileId) {
+    return undefined;
+  }
+  const player = game.players[0];
+  const data = player?.roguelikeData;
+  if (!data || data.pendingDilemma) {
+    return undefined;
+  }
+  if (!DILEMMA_GENERATIONS.includes(game.generation)) {
+    return undefined;
+  }
+  if (data.dilemmaGensTriggered?.includes(game.generation)) {
+    return undefined;
+  }
+  return triggerOrbitalDilemma(game, false);
+}
+
+/**
+ * Resolve a player's choice on their pending Orbital Dilemma.
+ */
+export function resolvePendingDilemma(
+  game: IGame,
+  player: IPlayer,
+  dilemmaInstanceId: string,
+  choiceId: string,
+): {outcome: string} | {error: string} {
+  const data = player.roguelikeData;
+  const pending = data?.pendingDilemma;
+  if (!data || !pending || pending.id !== dilemmaInstanceId) {
+    return {error: 'No matching pending dilemma.'};
+  }
+  const def = getRunDilemma(pending.dilemmaId);
+  const choice = def?.choices.find((c) => c.id === choiceId);
+  if (!def || !choice) {
+    return {error: 'Invalid dilemma choice.'};
+  }
+  if (choice.mcCost && player.megaCredits < choice.mcCost) {
+    return {error: `Requires at least ${choice.mcCost} M€.`};
+  }
+  if (choice.mcCost) {
+    player.stock.deduct(Resource.MEGACREDITS, choice.mcCost, {log: true});
+  }
+
+  const imbueRandomHandCard = (edition: CardEdition): string | undefined => {
+    if (player.cardsInHand.length === 0) {
+      return undefined;
+    }
+    const target = player.cardsInHand[game.rng.nextInt(player.cardsInHand.length)];
+    const map = data.cardEditions ?? {};
+    map[target.name] = edition;
+    data.cardEditions = map;
+    if (edition === CardEdition.VINTAGE) {
+      const bonusMap = data.cardSellValueBonus ?? {};
+      bonusMap[target.name] = rollVintageSellValueBonus((m) => game.rng.nextInt(m), getPlayerTotalLuck(game, player));
+      data.cardSellValueBonus = bonusMap;
+    }
+    return target.name;
+  };
+
+  let outcome = '';
+  const key = `${def.id}:${choice.id}`;
+  switch (key) {
+  case 'dilemma_derelict_ship:salvage':
+    player.stock.add(Resource.MEGACREDITS, 8, {log: true});
+    player.stock.add(Resource.TITANIUM, 2, {log: true});
+    outcome = 'Salvaged +8 M€ & +2 Titanium.';
+    break;
+  case 'dilemma_derelict_ship:crack_vault':
+    if (game.rng.next() < 0.6) {
+      queueRelicDraft(game, 'dilemma');
+      outcome = 'Vault cracked! Unlocked a free 🎁 Relic Draft!';
+    } else {
+      const lost = Math.min(5, player.megaCredits);
+      if (lost > 0) {
+        player.stock.deduct(Resource.MEGACREDITS, lost, {log: true});
+      }
+      outcome = `Security surge! Lost ${lost} M€ repairing the breach.`;
+    }
+    break;
+  case 'dilemma_derelict_ship:star_charts':
+    player.drawCard(2);
+    data.runLuckBonus = (data.runLuckBonus ?? 0) + 12;
+    outcome = 'Drew 2 cards & gained +12 🍀 Luck.';
+    break;
+
+  case 'dilemma_dust_storm:fortify':
+    player.increaseTerraformRating(1, {log: true});
+    player.stock.add(Resource.PLANTS, 3, {log: true});
+    outcome = 'Domes fortified: +1 TR & +3 Plants.';
+    break;
+  case 'dilemma_dust_storm:harvest_static':
+    player.stock.add(Resource.HEAT, 8, {log: true});
+    player.stock.add(Resource.MEGACREDITS, 10, {log: true});
+    if (player.energy > 0) {
+      player.stock.deduct(Resource.ENERGY, 1, {log: true});
+    }
+    outcome = 'Harvested storm static: +8 Heat & +10 M€.';
+    break;
+  case 'dilemma_dust_storm:wait_out':
+    player.stock.add(Resource.STEEL, 3, {log: true});
+    player.drawCard(1);
+    outcome = 'Sheltered safely: +3 Steel & drew 1 card.';
+    break;
+
+  case 'dilemma_rogue_ai:forge_echo': {
+    const imbued = imbueRandomHandCard(CardEdition.ECHO);
+    outcome = imbued ? `Imbued ${imbued} with 🔁 Echo!` : 'No card in hand to imbue — gained +6 M€ refund.';
+    if (!imbued) {
+      player.stock.add(Resource.MEGACREDITS, 6, {log: true});
+    }
+    break;
+  }
+  case 'dilemma_rogue_ai:purge_core':
+    player.increaseTerraformRating(1, {log: true});
+    player.stock.add(Resource.MEGACREDITS, 4, {log: true});
+    outcome = 'Core purged: +1 TR & +4 M€.';
+    break;
+  case 'dilemma_rogue_ai:overclock_hand': {
+    player.drawCard(1);
+    const imbued = imbueRandomHandCard(CardEdition.OVERCLOCKED);
+    outcome = imbued ? `Drew 1 card & imbued ${imbued} with ⚡ Overclocked!` : 'Drew 1 card.';
+    break;
+  }
+
+  case 'dilemma_smuggler_beacon:rescue_cargo':
+    player.stock.add(Resource.MEGACREDITS, 10, {log: true});
+    data.runLuckBonus = (data.runLuckBonus ?? 0) + 10;
+    outcome = 'Split cargo: +10 M€ & +10 🍀 Luck.';
+    break;
+  case 'dilemma_smuggler_beacon:buy_manifest':
+    queueRelicDraft(game, 'dilemma');
+    outcome = 'Sealed manifest opened — choose a 🎁 Relic!';
+    break;
+  case 'dilemma_smuggler_beacon:vintage_cache': {
+    const handBefore = player.cardsInHand.length;
+    player.drawCard(1);
+    const card = player.cardsInHand[handBefore];
+    if (card) {
+      const map = data.cardEditions ?? {};
+      map[card.name] = CardEdition.VINTAGE;
+      data.cardEditions = map;
+      const bonusMap = data.cardSellValueBonus ?? {};
+      bonusMap[card.name] = rollVintageSellValueBonus((m) => game.rng.nextInt(m), getPlayerTotalLuck(game, player));
+      data.cardSellValueBonus = bonusMap;
+      outcome = `Claimed 💎 Vintage ${card.name}!`;
+    } else {
+      outcome = 'Claimed collector cache.';
+    }
+    break;
+  }
+
+  case 'dilemma_subterranean_vault:vent_heat':
+    game.increaseTemperature(player, 1);
+    player.stock.add(Resource.HEAT, 4, {log: true});
+    outcome = 'Vented thermal plume: +1 Temperature & +4 Heat.';
+    break;
+  case 'dilemma_subterranean_vault:extract_minerals':
+    player.stock.add(Resource.STEEL, 4, {log: true});
+    player.stock.add(Resource.TITANIUM, 2, {log: true});
+    player.stock.add(Resource.MEGACREDITS, 3, {log: true});
+    outcome = 'Mined mineral brine: +4 Steel, +2 Titanium & +3 M€.';
+    break;
+  case 'dilemma_subterranean_vault:deep_drill':
+    if (game.rng.next() < 0.65) {
+      player.increaseTerraformRating(2, {log: true});
+      player.stock.add(Resource.PLANTS, 3, {log: true});
+      outcome = 'Jackpot gusher! +2 TR & +3 Plants!';
+    } else {
+      player.stock.add(Resource.STEEL, 2, {log: true});
+      outcome = 'Drill jammed — salvaged +2 Steel.';
+    }
+    break;
+
+  case 'dilemma_solar_mirror:melt_caps':
+    game.increaseTemperature(player, 1);
+    player.stock.add(Resource.PLANTS, 3, {log: true});
+    outcome = 'Polar caps melted: +1 Temperature & +3 Plants.';
+    break;
+  case 'dilemma_solar_mirror:beam_power':
+    player.production.add(Resource.ENERGY, 2, {log: true});
+    player.stock.add(Resource.MEGACREDITS, 4, {log: true});
+    outcome = 'Grid charged: +2 Energy production & +4 M€.';
+    break;
+  case 'dilemma_solar_mirror:overdrive_burn':
+    game.increaseTemperature(player, 2);
+    outcome = 'Overdrive burn: +2 Temperature!';
+    break;
+
+  case 'dilemma_cryo_convoy:sow_fields':
+    player.stock.add(Resource.PLANTS, 5, {log: true});
+    player.production.add(Resource.PLANTS, 1, {log: true});
+    outcome = 'Bio-fields sown: +5 Plants & +1 Plant production.';
+    break;
+  case 'dilemma_cryo_convoy:sell_patents':
+    player.stock.add(Resource.MEGACREDITS, 12, {log: true});
+    player.drawCard(1);
+    outcome = 'Genetics licensed: +12 M€ & drew 1 card.';
+    break;
+  case 'dilemma_cryo_convoy:mutate_strain':
+    if (game.rng.next() < 0.6) {
+      player.production.add(Resource.PLANTS, 2, {log: true});
+      player.increaseTerraformRating(1, {log: true});
+      outcome = 'Super-flora stabilized! +2 Plant production & +1 TR!';
+    } else {
+      player.stock.add(Resource.PLANTS, 3, {log: true});
+      outcome = 'Strain fizzled — salvaged +3 Plants.';
+    }
+    break;
+
+  case 'dilemma_orbital_auction:bid_charter':
+    player.increaseTerraformRating(2, {log: true});
+    outcome = 'Won charter bid: +2 TR!';
+    break;
+  case 'dilemma_orbital_auction:bid_resonant': {
+    const handBefore = player.cardsInHand.length;
+    player.drawCard(2);
+    const drawn = player.cardsInHand.slice(handBefore);
+    const map = data.cardEditions ?? {};
+    if (drawn[0]) {
+      map[drawn[0].name] = CardEdition.RESONANT;
+    }
+    if (drawn[1]) {
+      map[drawn[1].name] = CardEdition.MOMENTUM;
+    }
+    data.cardEditions = map;
+    outcome = 'Forged 🔮 Resonant & 🔥 Momentum combo blueprints!';
+    break;
+  }
+  case 'dilemma_orbital_auction:walk_away':
+    player.stock.add(Resource.MEGACREDITS, 7, {log: true});
+    data.runLuckBonus = (data.runLuckBonus ?? 0) + 15;
+    outcome = 'Authorities tipped off: +7 M€ & +15 🍀 Luck.';
+    break;
+  default:
+    outcome = 'Dilemma resolved.';
+    break;
+  }
+
+  data.pendingDilemma = undefined;
+  const completed = new Set(data.completedDilemmaIds ?? []);
+  completed.add(def.id);
+  data.completedDilemmaIds = Array.from(completed);
+  game.log('🧭 ${0} (${1}): ${2}', (b) => b.string(def.title).string(choice.label).string(outcome));
+  checkAndClaimCompletedContracts(game, player);
+  return {outcome};
 }
