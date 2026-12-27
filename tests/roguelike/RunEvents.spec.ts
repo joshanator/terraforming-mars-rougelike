@@ -317,6 +317,14 @@ describe('Roguelike Random Events, Relics & Mars Defense', () => {
     expect(flareReward.energy).to.equal(6);
     expect(flareReward.heat).to.equal(10);
 
+    const breakerReward = computeRunEventReward(RunEventType.ORBITAL_BREAKER, 2800, 1);
+    expect(breakerReward.tier).to.equal(4);
+    expect(breakerReward.plants).to.equal(4);
+    expect(breakerReward.titanium).to.equal(3);
+    const breakerTop = computeRunEventReward(RunEventType.ORBITAL_BREAKER, 5500, 1);
+    expect(breakerTop.tier).to.equal(6);
+    expect(breakerTop.tr).to.equal(2);
+
     const pm = ProfileManager.getInstance();
     const profile = pm.createProfile('SweeperTestPilot');
     try {

@@ -114,6 +114,14 @@
         <button
           v-if="game.roguelikeBonuses.debugEvents"
           type="button"
+          @click="triggerDebugEvent('orbital_breaker')"
+          title="Launch Orbital Breaker (Kuiper Belt Breakout + Relic Core)"
+          style="padding: 4px 8px; font-size: 11px; background: rgba(6,182,212,0.28); color: #cffafe; border: 1px solid #22d3ee; border-radius: 4px; cursor: pointer; font-weight: 600;">
+          🧱 Breaker
+        </button>
+        <button
+          v-if="game.roguelikeBonuses.debugEvents"
+          type="button"
           @click="triggerDebugRelic"
           title="Immediately open a 1-of-3 Relic Draft"
           style="padding: 4px 8px; font-size: 11px; background: rgba(192,132,252,0.28); color: #f3e8ff; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
@@ -194,6 +202,13 @@
 
     <SolarFlareGame
       v-if="game.roguelikeBonuses && game.roguelikeBonuses.pendingEvent && game.roguelikeBonuses.pendingEvent.type === 'solar_flare' && game.phase !== 'end'"
+      :event="game.roguelikeBonuses.pendingEvent"
+      :player-id="playerView.id"
+      @resolved="onRandomEventResolved"
+    />
+
+    <OrbitalBreakerGame
+      v-if="game.roguelikeBonuses && game.roguelikeBonuses.pendingEvent && game.roguelikeBonuses.pendingEvent.type === 'orbital_breaker' && game.phase !== 'end'"
       :event="game.roguelikeBonuses.pendingEvent"
       :player-id="playerView.id"
       @resolved="onRandomEventResolved"
@@ -476,6 +491,7 @@ import {paths} from '@/common/app/paths';
 import MarsDefenseGame from '@/client/components/roguelike/MarsDefenseGame.vue';
 import AsteroidSweeperGame from '@/client/components/roguelike/AsteroidSweeperGame.vue';
 import SolarFlareGame from '@/client/components/roguelike/SolarFlareGame.vue';
+import OrbitalBreakerGame from '@/client/components/roguelike/OrbitalBreakerGame.vue';
 import RelicDraftModal from '@/client/components/roguelike/RelicDraftModal.vue';
 import LuckTooltip from '@/client/components/roguelike/LuckTooltip.vue';
 import ContractCard from '@/client/components/roguelike/ContractCard.vue';
@@ -671,6 +687,7 @@ export default defineComponent({
     MarsDefenseGame,
     AsteroidSweeperGame,
     SolarFlareGame,
+    OrbitalBreakerGame,
     RelicDraftModal,
     LuckTooltip,
     ContractCard,

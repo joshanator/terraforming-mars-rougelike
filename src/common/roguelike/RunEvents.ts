@@ -14,6 +14,7 @@ export const RunEventType = {
   MARS_DEFENSE: 'mars_defense',
   ASTEROID_SWEEPER: 'asteroid_sweeper',
   SOLAR_FLARE: 'solar_flare',
+  ORBITAL_BREAKER: 'orbital_breaker',
 } as const;
 export type RunEventType = typeof RunEventType[keyof typeof RunEventType];
 
@@ -21,12 +22,14 @@ export const ALL_RUN_EVENT_TYPES: ReadonlyArray<RunEventType> = [
   RunEventType.MARS_DEFENSE,
   RunEventType.ASTEROID_SWEEPER,
   RunEventType.SOLAR_FLARE,
+  RunEventType.ORBITAL_BREAKER,
 ];
 
 export const RUN_EVENT_LABELS: Record<RunEventType, string> = {
   mars_defense: 'Mars Defense',
   asteroid_sweeper: 'Asteroid Sweeper',
   solar_flare: 'Solar Flare Runner',
+  orbital_breaker: 'Orbital Breaker',
 };
 
 /** Base per-generation random event chance (rare by default; upgradeable in the trees). */
@@ -47,7 +50,7 @@ export interface PendingRunEvent {
   /** Resource reward multiplier (1.0 = base). */
   rewardMultiplier: number;
   triggeredByDebug?: boolean;
-  /** Server-rolled flag: whether a rare Relic Cache is hidden in Asteroid Sweeper / Solar Flare. */
+  /** Server-rolled flag: whether a rare Relic Cache is hidden in Asteroid Sweeper / Solar Flare / Orbital Breaker. */
   hasHiddenRelic?: boolean;
 }
 
@@ -120,6 +123,17 @@ export const SOLAR_FLARE_TIERS: ReadonlyArray<EventTierDef> = [
   {tier: 6, minScore: 5500, label: 'Starforged', megacredits: 42, steel: 0, titanium: 6, plants: 0, energy: 10, heat: 18, tr: 2},
 ];
 
+/** Score thresholds and base rewards for Orbital Breaker (Kuiper Belt Arkanoid/Breakout). */
+export const ORBITAL_BREAKER_TIERS: ReadonlyArray<EventTierDef> = [
+  {tier: 0, minScore: 0, label: 'Deflector Lost', megacredits: 0, steel: 0, titanium: 0, plants: 0, energy: 0, heat: 0, tr: 0},
+  {tier: 1, minScore: 500, label: 'Ice Chipped', megacredits: 2, steel: 0, titanium: 0, plants: 1, energy: 0, heat: 0, tr: 0},
+  {tier: 2, minScore: 1100, label: 'Belt Cracked', megacredits: 6, steel: 1, titanium: 1, plants: 2, energy: 0, heat: 0, tr: 0},
+  {tier: 3, minScore: 1800, label: 'Comet Rain', megacredits: 12, steel: 2, titanium: 2, plants: 3, energy: 0, heat: 0, tr: 0},
+  {tier: 4, minScore: 2800, label: 'Kuiper Shatterer', megacredits: 20, steel: 3, titanium: 3, plants: 4, energy: 0, heat: 0, tr: 0},
+  {tier: 5, minScore: 4000, label: 'Orbital Cascade', megacredits: 30, steel: 4, titanium: 4, plants: 6, energy: 0, heat: 0, tr: 1},
+  {tier: 6, minScore: 5500, label: 'Belt Annihilator', megacredits: 42, steel: 5, titanium: 6, plants: 8, energy: 0, heat: 0, tr: 2},
+];
+
 /** Get the score-to-reward tier table for a given event type. */
 export function getEventTiers(eventType: RunEventType): ReadonlyArray<EventTierDef> {
   switch (eventType) {
@@ -127,6 +141,8 @@ export function getEventTiers(eventType: RunEventType): ReadonlyArray<EventTierD
     return ASTEROID_SWEEPER_TIERS;
   case RunEventType.SOLAR_FLARE:
     return SOLAR_FLARE_TIERS;
+  case RunEventType.ORBITAL_BREAKER:
+    return ORBITAL_BREAKER_TIERS;
   case RunEventType.MARS_DEFENSE:
   default:
     return MARS_DEFENSE_TIERS;

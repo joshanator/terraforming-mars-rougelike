@@ -1068,7 +1068,10 @@ export function triggerRandomEvent(
 
   const eventType = options?.eventType ?? ALL_RUN_EVENT_TYPES[game.rng.nextInt(ALL_RUN_EVENT_TYPES.length)];
   const totalLuck = getPlayerTotalLuck(game, player);
-  const canHaveHiddenRelic = eventType === RunEventType.ASTEROID_SWEEPER || eventType === RunEventType.SOLAR_FLARE;
+  const canHaveHiddenRelic =
+    eventType === RunEventType.ASTEROID_SWEEPER ||
+    eventType === RunEventType.SOLAR_FLARE ||
+    eventType === RunEventType.ORBITAL_BREAKER;
   const hasHiddenRelic = canHaveHiddenRelic && (
     options?.forcedByDebug ? true : game.rng.next() < computeHiddenRelicSpawnChance(totalLuck)
   );
