@@ -19,10 +19,10 @@ function hasNegativeUnit(units?: Partial<CountableUnits>): boolean {
 }
 
 /**
- * Determine whether a played ActionCard is "obviously free & single-choice":
+ * Determine whether a played ActionCard is single-choice & non-interactive:
  * - Must be a data-driven ActionCard with no bespoke interactive prompt
- * - Costs nothing to spend/lose and has no multi-choice `or` branch
- * - Does not require choosing a board space, standard resource, colony, delegate, or card payment
+ * - Allows fixed non-prompt resource spends (e.g. Steel, Titanium, Energy, Plants, Heat, resourcesHere)
+ * - Does not require M€ payment prompts, multi-choice `or` branches, or choosing a board space/resource/colony/delegate
  * - If it uses `addResourcesToAnyCard`, only eligible when the player has <= 1 matching target card
  */
 export function isCardAutoActEligible(card: ICard, player: IPlayer): boolean {
@@ -38,9 +38,8 @@ export function isCardAutoActEligible(card: ICard, player: IPlayer): boolean {
     return false;
   }
 
-  // Must not cost anything, lose anything, or present multiple options
+  // Must not lose arbitrary things or present multiple options
   if (
-    action.spend !== undefined ||
     action.lose !== undefined ||
     action.or !== undefined ||
     action.removeResourcesFromAnyCard !== undefined ||
@@ -48,6 +47,20 @@ export function isCardAutoActEligible(card: ICard, player: IPlayer): boolean {
     action.removeAnyPlants !== undefined
   ) {
     return false;
+  }
+
+  // Allow fixed non-prompt resource spends (e.g. Space Elevator: 1 steel -> 5 M€,
+  // Development Center: 1 energy -> 1 card, Ironworks: 4 energy -> 1 steel & 1 O2),
+  // but exclude spends that require interactive payment or card-target prompts.
+  if (action.spend !== undefined) {
+    if (
+      action.spend.megacredits !== undefined ||
+      action.spend.resourceFromAnyCard !== undefined ||
+      action.spend.corruption !== undefined ||
+      action.spend.cards !== undefined
+    ) {
+      return false;
+    }
   }
 
   // Must not require interactive player choices (placement, resource choice, paid draw, etc.)

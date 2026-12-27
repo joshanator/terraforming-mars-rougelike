@@ -8,6 +8,7 @@ import {RegolithEaters} from '../../src/server/cards/base/RegolithEaters';
 import {SymbioticFungus} from '../../src/server/cards/base/SymbioticFungus';
 import {Tardigrades} from '../../src/server/cards/base/Tardigrades';
 import {Ants} from '../../src/server/cards/base/Ants';
+import {SpaceElevator} from '../../src/server/cards/base/SpaceElevator';
 import {CardName} from '../../src/common/cards/CardName';
 import {
   getAutoActEligibleCards,
@@ -80,5 +81,48 @@ describe('AutoActionCards (turn-start free/single-choice action cards)', () => {
 
     // Calling again in the same generation does not double-trigger
     expect(runAutoActionCardsAtTurnStart(game, player)).to.equal(0);
+  });
+
+  it('allows fixed non-prompt resource-spend ActionCards like Space Elevator and skips cleanly when unaffordable', () => {
+    const [game, player] = testGame(1, {soloTR: true});
+    const spaceElevator = new SpaceElevator();
+    const restricted = new RestrictedArea();
+    player.tableau.push(spaceElevator, restricted);
+    player.roguelikeData = {
+      startingMCBonus: 0,
+      startingSteelBonus: 0,
+      startingTitaniumBonus: 0,
+      startingPlantsBonus: 0,
+      startingEnergyBonus: 0,
+      startingHeatBonus: 0,
+      productionMegacreditsBonus: 0,
+      productionSteelBonus: 0,
+      productionTitaniumBonus: 0,
+      productionPlantsBonus: 0,
+      productionEnergyBonus: 0,
+      productionHeatBonus: 0,
+      cardCostIncrease: 0,
+      autoActionCards: [CardName.SPACE_ELEVATOR],
+    };
+
+    expect(isCardAutoActEligible(spaceElevator, player)).to.be.true;
+    expect(isCardAutoActEligible(restricted, player)).to.be.false;
+    expect(getAutoActEligibleCards(player)).to.deep.equal([CardName.SPACE_ELEVATOR]);
+
+    // With 0 steel, Space Elevator cannot act and skips cleanly without marking used
+    player.steel = 0;
+    const mcBeforeSkip = player.megaCredits;
+    expect(runAutoActionCardsAtTurnStart(game, player)).to.equal(0);
+    expect(player.megaCredits).to.equal(mcBeforeSkip);
+    expect(player.actionsThisGeneration.has(CardName.SPACE_ELEVATOR)).to.be.false;
+
+    // With steel available, it auto-spends 1 steel for 5 M€ and marks used
+    player.steel = 2;
+    const mcBeforeTrigger = player.megaCredits;
+    expect(runAutoActionCardsAtTurnStart(game, player)).to.equal(1);
+    game.deferredActions.runAllFor(player, () => {});
+    expect(player.steel).to.equal(1);
+    expect(player.megaCredits).to.equal(mcBeforeTrigger + 5);
+    expect(player.actionsThisGeneration.has(CardName.SPACE_ELEVATOR)).to.be.true;
   });
 });
