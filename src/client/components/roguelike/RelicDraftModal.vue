@@ -370,8 +370,7 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   z-index: 9400;
-  background: radial-gradient(circle at center, rgba(16, 22, 42, 0.9) 0%, rgba(5, 7, 16, 0.94) 100%);
-  backdrop-filter: blur(6px);
+  background: radial-gradient(circle at center, rgba(16, 22, 42, 0.92) 0%, rgba(5, 7, 16, 0.96) 100%);
   display: flex;
   align-items: center;
   justify-content: center;

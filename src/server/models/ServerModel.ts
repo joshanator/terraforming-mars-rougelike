@@ -122,6 +122,48 @@ export class Server {
     };
   }
 
+  private static collectRelevantCardNames(game: IGame): Set<string> {
+    const names = new Set<string>();
+    const addCards = (cards: Iterable<{name: string}> | undefined): void => {
+      if (!cards) {
+        return;
+      }
+      for (const c of cards) {
+        names.add(c.name);
+      }
+    };
+    const addInputCards = (input: unknown): void => {
+      if (!input || typeof input !== 'object') {
+        return;
+      }
+      const obj = input as {cards?: ReadonlyArray<{name: string}>; options?: ReadonlyArray<unknown>};
+      if (Array.isArray(obj.cards)) {
+        addCards(obj.cards);
+      }
+      if (Array.isArray(obj.options)) {
+        for (const opt of obj.options) {
+          addInputCards(opt);
+        }
+      }
+    };
+    for (const player of game.players) {
+      addCards(player.cardsInHand);
+      addCards(player.tableau);
+      addCards(player.dealtCorporationCards);
+      addCards(player.dealtPreludeCards);
+      addCards(player.dealtProjectCards);
+      addCards(player.dealtCeoCards);
+      addCards(player.draftedCards);
+      addCards(player.draftHand);
+      if (player.pickedCorporationCard) {
+        names.add(player.pickedCorporationCard.name);
+      }
+      addInputCards(player.getWaitingFor());
+    }
+    addCards(game.projectDeck.discardPile);
+    return names;
+  }
+
   private static getRoguelikeCardInfo(game: IGame): Record<string, RoguelikeCardInfoModel> | undefined {
     const profileId = game.gameOptions.roguelikeProfileId;
     if (!profileId) {
@@ -131,8 +173,12 @@ export class Server {
     if (!profile) {
       return undefined;
     }
+    const relevantCards = this.collectRelevantCardNames(game);
     const result: Record<string, RoguelikeCardInfoModel> = {};
     for (const entry of profile.cardProgress) {
+      if (!relevantCards.has(entry.cardName)) {
+        continue;
+      }
       const p = entry.progress;
       if (
         p.level === 0 &&

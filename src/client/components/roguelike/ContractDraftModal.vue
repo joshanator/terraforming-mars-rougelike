@@ -232,8 +232,7 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   z-index: 9500;
-  background: radial-gradient(circle at 50% 25%, rgba(20, 32, 60, 0.92), rgba(6, 10, 20, 0.96));
-  backdrop-filter: blur(6px);
+  background: radial-gradient(circle at 50% 25%, rgba(20, 32, 60, 0.94), rgba(6, 10, 20, 0.97));
   display: flex;
   align-items: center;
   justify-content: center;

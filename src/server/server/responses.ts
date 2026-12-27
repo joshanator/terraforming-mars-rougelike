@@ -1,3 +1,4 @@
+import zlib from 'zlib';
 import {escape} from 'html-escaper';
 import {Context} from '../routes/IHandler';
 import {Request} from '../Request';
@@ -142,6 +143,19 @@ export function downgradeRedirect(_req: Request, res: Response, ctx: Context): v
 export function writeJson(res: Response, json: object, space?: string | number | undefined) {
   res.setHeader('Content-Type', 'application/json');
   const s = JSON.stringify(json, undefined, space);
+  if (s.length >= 1024) {
+    const reqHeaders = (res as {req?: {headers?: Record<string, string | string[] | undefined>}}).req?.headers;
+    const acceptEncoding = reqHeaders?.['accept-encoding'];
+    const acceptsGzip = typeof acceptEncoding === 'string' && acceptEncoding.includes('gzip');
+    if (acceptsGzip) {
+      const compressed = zlib.gzipSync(s, {level: 4});
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', compressed.length);
+      res.end(compressed);
+      return;
+    }
+  }
   res.setHeader('Content-Length', Buffer.byteLength(s));
   res.end(s);
 }

@@ -858,8 +858,7 @@ export default defineComponent({
   position: fixed;
   inset: 0;
   z-index: 9500;
-  background: rgba(12, 5, 5, 0.88);
-  backdrop-filter: blur(4px);
+  background: rgba(12, 5, 5, 0.92);
   display: flex;
   align-items: center;
   justify-content: center;
