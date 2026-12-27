@@ -1537,6 +1537,7 @@ export class Player implements IPlayer {
         enabled: this.game.standardProjects.map((card) => card.canAct(this)),
         title: 'Standard projects',
         buttonLabel: 'Confirm',
+        allowMultiple: this.game.isSoloMode() && !this.headStartIsInEffect(),
       });
   }
 

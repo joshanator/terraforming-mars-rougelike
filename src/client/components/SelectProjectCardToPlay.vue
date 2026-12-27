@@ -23,15 +23,44 @@
     </template>
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
+    <div v-if="showQuantitySelector" class="sp-qty-bar">
+      <span class="sp-qty-label" v-i18n>Quantity</span>
+      <div class="sp-qty-controls">
+        <button
+          type="button"
+          class="btn btn-sm sp-qty-btn"
+          :disabled="quantity <= 1"
+          @click="decrementQuantity"
+          data-test="sp-qty-minus"
+        >−</button>
+        <span class="sp-qty-value" data-test="sp-qty-value">×{{ quantity }}</span>
+        <button
+          type="button"
+          class="btn btn-sm sp-qty-btn"
+          :disabled="quantity >= maxQuantity"
+          @click="incrementQuantity"
+          data-test="sp-qty-plus"
+        >+</button>
+        <button
+          type="button"
+          class="btn btn-sm sp-qty-max"
+          :disabled="quantity >= maxQuantity"
+          @click="setMaxQuantity"
+          data-test="sp-qty-max"
+        >Max ({{ maxQuantity }})</button>
+      </div>
+      <span class="sp-qty-total">{{ totalCost }} M€</span>
+    </div>
+
     <PaymentForm
       v-if="showPaymentSection"
       ref="paymentForm"
-      :key="cardName"
-      :cost="cost"
+      :key="`${cardName}:${quantity}`"
+      :cost="totalCost"
       :order="order"
       :ledger="ledger"
       :showsave="showsave"
-      :buttonLabel="playerinput.buttonLabel"
+      :buttonLabel="effectiveButtonLabel"
       @change="(p) => payment = p"
       @save="doSave" />
   </div>
@@ -112,6 +141,24 @@ export default defineComponent({
     showPaymentSection(): boolean {
       return this.card !== undefined && this.card.isDisabled !== true;
     },
+    maxQuantity(): number {
+      if (this.card === undefined) {
+        return 1;
+      }
+      return this.playerinput.maxCounts?.[this.card.name] ?? 1;
+    },
+    showQuantitySelector(): boolean {
+      return this.showPaymentSection && this.maxQuantity > 1;
+    },
+    totalCost(): number {
+      return this.cost * this.quantity;
+    },
+    effectiveButtonLabel(): string {
+      if (this.quantity > 1) {
+        return `${this.playerinput.buttonLabel} (×${this.quantity})`;
+      }
+      return this.playerinput.buttonLabel;
+    },
     canUseTitaniumRegularly(): boolean {
       return this.tags.includes(Tag.SPACE) ||
           this.playerView.thisPlayer.lastCardPlayed === CardName.LAST_RESORT_INGENUITY;
@@ -129,6 +176,7 @@ export default defineComponent({
       }
       this.card = this.getCard();
       this.cost = this.card.calculatedCost ?? 0;
+      this.quantity = 1;
       this.updateAvailableUnits();
     },
   },
@@ -147,6 +195,7 @@ export default defineComponent({
       card: card,
       cards: cards,
       cost: card?.calculatedCost ?? 0,
+      quantity: 1,
       available: Units.of({}),
     };
   },
@@ -257,6 +306,19 @@ export default defineComponent({
       }
       return titaniumValue - 1;
     },
+    incrementQuantity() {
+      if (this.quantity < this.maxQuantity) {
+        this.quantity += 1;
+      }
+    },
+    decrementQuantity() {
+      if (this.quantity > 1) {
+        this.quantity -= 1;
+      }
+    },
+    setMaxQuantity() {
+      this.quantity = this.maxQuantity;
+    },
     saveData() {
       if (this.card === undefined) {
         return;
@@ -272,8 +334,67 @@ export default defineComponent({
       if (this.card === undefined) {
         return;
       }
-      this.onsave({type: 'projectCard', card: this.card.name, payment: this.payment});
+      const response: SelectProjectCardToPlayResponse = {
+        type: 'projectCard',
+        card: this.card.name,
+        payment: this.payment,
+      };
+      if (this.quantity > 1) {
+        response.count = this.quantity;
+      }
+      this.onsave(response);
     },
   },
 });
 </script>
+
+<style scoped>
+.sp-qty-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.sp-qty-label {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.sp-qty-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-qty-btn {
+  min-width: 28px;
+  font-weight: 700;
+}
+
+.sp-qty-value {
+  min-width: 34px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 15px;
+  color: #f5c542;
+}
+
+.sp-qty-max {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+.sp-qty-total {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f5c542;
+  margin-left: 4px;
+}
+</style>
