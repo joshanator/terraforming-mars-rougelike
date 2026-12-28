@@ -39,7 +39,6 @@
         >
           📖 How to Play
         </button>
-        <a class="rl-hub__classic-link" href="/new-game">Classic TM →</a>
       </div>
     </div>
 
@@ -1035,20 +1034,6 @@ export default defineComponent({
   color: #f4a460;
   margin: 0;
   font-size: clamp(22px, 4vw, 32px);
-}
-
-.rl-hub__classic-link {
-  color: #aaa;
-  text-decoration: none;
-  font-size: 13px;
-  padding: 6px 12px;
-  border: 1px solid #444;
-  border-radius: 4px;
-}
-
-.rl-hub__classic-link:hover {
-  border-color: #f4a460;
-  color: #f4a460;
 }
 
 .rl-hub__notice {
