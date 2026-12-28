@@ -562,6 +562,7 @@ export class ProfileManager {
       getAscensionCardProgressMultiplier(profile.ascensionTree?.unlockedNodes ?? []),
       getProfileProgressionSpeed(profile),
     );
+    const autoBanSet = new Set<CardName>(profile.autoBanCards ?? []);
     for (const cardName of rewards.cardsProgressed) {
       let progress = getCardProgress(profile, cardName);
       if (!progress) {
@@ -574,6 +575,10 @@ export class ProfileManager {
       // Keep cached bonuses consistent (e.g. after migrating older saves).
       const meta = getCardMetadata(cardName as CardName);
       recomputeCardBonuses(progress, meta.type, meta.cost);
+      // Cards marked "Disable First" automatically spend 2 pts on Ban Card as soon as affordable.
+      if (autoBanSet.has(cardName as CardName) && !progress.canBan) {
+        purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', meta.type, meta.cost);
+      }
       setCardProgress(profile, cardName, progress);
     }
 
@@ -737,6 +742,7 @@ export class ProfileManager {
     }
 
     const wildcardBanned = new Set<CardName>(profile.upgradeTree?.bannedCards ?? []);
+    const autoBanSet = new Set<CardName>(profile.autoBanCards ?? []);
     const targetNames: ReadonlyArray<CardName> = cardNames && cardNames.length > 0 ?
       cardNames :
       profile.cardProgress.map((cp) => cp.cardName);
@@ -756,6 +762,16 @@ export class ProfileManager {
       } catch {
         continue;
       }
+      // Cards marked "Disable First" withhold points until they can auto-buy Ban Card.
+      if (autoBanSet.has(cardName)) {
+        const banRes = purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', card.type, card.cost);
+        if (banRes.ok) {
+          setCardProgress(profile, cardName, progress);
+          cardsUpgraded++;
+          ranksPurchased++;
+        }
+        continue;
+      }
       const bought = applyAutoCardUpgrade(progress, strategy, card.type, card.cost);
       if (bought > 0) {
         setCardProgress(profile, cardName, progress);
@@ -768,6 +784,47 @@ export class ProfileManager {
       this.saveProfile(profile);
     }
     return {success: true, cardsUpgraded, ranksPurchased};
+  }
+
+  /**
+   * Toggle the cross-ascension "Disable First" flag on a card.
+   * When enabled, the card withholds upgrade points until it has 2 available pts,
+   * then automatically purchases Ban Card (including immediately if already affordable).
+   */
+  public setCardAutoBan(
+    profileId: string,
+    cardName: CardName,
+    enabled: boolean,
+  ): {success: boolean; autoBanned: boolean; error?: string} {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {success: false, autoBanned: false, error: 'Profile not found'};
+    }
+
+    const current = new Set<CardName>(profile.autoBanCards ?? []);
+    if (enabled) {
+      current.add(cardName);
+    } else {
+      current.delete(cardName);
+    }
+    profile.autoBanCards = Array.from(current);
+
+    let autoBanned = false;
+    if (enabled) {
+      const existing = getCardProgress(profile, cardName);
+      if (existing && !existing.canBan) {
+        const progress = this.applyCardStartingLevel(profile, existing);
+        const meta = getCardMetadata(cardName);
+        const res = purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', meta.type, meta.cost);
+        if (res.ok) {
+          setCardProgress(profile, cardName, progress);
+          autoBanned = true;
+        }
+      }
+    }
+
+    this.saveProfile(profile);
+    return {success: true, autoBanned};
   }
 
   /**

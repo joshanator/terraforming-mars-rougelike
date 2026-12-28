@@ -196,6 +196,7 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     bullets: [
       'Spend points on Cost Reduction, Free Deck Purchase, Deck Priority (draw earlier), or Starting M€ (for Corps & Preludes).',
       'Unlock Mastery to guarantee a favorite card appears in your opening hand every run, or Ban unwanted cards from your deck.',
+      'Toggle ⛔ Disable First on any unwanted card to automatically withhold its upgrade points until it reaches 2 pts, then auto-buy Ban Card — this setting persists across Ascensions.',
       'Use Auto-Upgrade (or pick a single target stat) to spend leftover points fast.',
     ],
     tip: 'Upgraded cards glow in-game so you can spot your leveled-up favorites at a glance.',

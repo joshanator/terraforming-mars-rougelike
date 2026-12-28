@@ -213,6 +213,11 @@ export interface RoguelikeProfile {
   /** Mechanic tutorial popups already shown/dismissed on this profile */
   seenTutorials?: import('./MechanicTutorials').MechanicTutorialId[];
   /**
+   * Cards marked "Disable First": withhold upgrade points until 2 pts are saved,
+   * then automatically purchase Ban Card. Persists across ascensions.
+   */
+  autoBanCards?: CardName[];
+  /**
    * Profile-wide XP & card progression speed multiplier chosen at profile creation.
    * All balancing and testing uses the default 1x speed.
    */

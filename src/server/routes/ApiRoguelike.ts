@@ -422,9 +422,10 @@ export class ApiRoguelikeCardUpgrade extends Handler {
       profileId?: string;
       cardName?: CardName;
       upgradeId?: string;
-      mode?: 'single' | 'auto_all';
+      mode?: 'single' | 'auto_all' | 'toggle_auto_ban';
       strategy?: AutoUpgradeStrategy;
       cardNames?: CardName[];
+      enabled?: boolean;
     }>(req);
     if (!body?.profileId) {
       responses.badRequest(req, res, 'missing profileId');
@@ -433,6 +434,33 @@ export class ApiRoguelikeCardUpgrade extends Handler {
 
     const existing = await authorizeProfileAccess(req, res, body.profileId);
     if (!existing) {
+      return;
+    }
+
+    if (body.mode === 'toggle_auto_ban') {
+      if (!body.cardName) {
+        responses.badRequest(req, res, 'missing cardName');
+        return;
+      }
+      const toggleResult = ProfileManager.getInstance().setCardAutoBan(
+        body.profileId,
+        body.cardName,
+        Boolean(body.enabled),
+      );
+      if (!toggleResult.success) {
+        responses.badRequest(req, res, toggleResult.error ?? 'Unknown error');
+        return;
+      }
+      const profile = ProfileManager.getInstance().getProfile(body.profileId);
+      if (!profile) {
+        responses.notFound(req, res);
+        return;
+      }
+      await ProfileManager.getInstance().flush();
+      responses.writeJson(res, {
+        profile,
+        autoBanned: toggleResult.autoBanned,
+      });
       return;
     }
 

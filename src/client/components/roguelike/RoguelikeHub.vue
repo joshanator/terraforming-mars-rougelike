@@ -170,8 +170,10 @@
         </div>
         <RoguelikeCardUpgradeQueue
           :cards="upgradeQueueCards"
+          :auto-ban-cards="selectedProfile.autoBanCards ?? []"
           @buy="buyCardUpgradeFromQueue"
           @auto-upgrade="(payload) => autoUpgradeCards(payload.strategy, payload.cardNames, true)"
+          @toggle-auto-ban="toggleCardAutoBan"
           @skip="skipCardUpgrade"
           @skip-all="finishCardUpgradeQueue"
         />
@@ -269,6 +271,7 @@
             :profile="selectedProfile"
             @buy-upgrade="buyCardUpgrade"
             @auto-upgrade="(payload) => autoUpgradeCards(payload.strategy, payload.cardNames, false)"
+            @toggle-auto-ban="toggleCardAutoBan"
             @ban="(name) => setBanState(name, 'ban')"
             @unban="(name) => setBanState(name, 'unban')"
             @error="(msg) => showNotice(msg)"
@@ -508,6 +511,8 @@ export default defineComponent({
         this.selectedProfile?.cardProgress,
         (cardName: string) => this.cardTypeFor(cardName),
         this.skippedUpgradeCards,
+        1,
+        new Set(this.selectedProfile?.autoBanCards ?? []),
       );
     },
     masteredCount(): number {
@@ -959,6 +964,41 @@ export default defineComponent({
       } catch (e) {
         console.error('Failed to auto-upgrade cards:', e);
         this.showNotice('Failed to auto-upgrade cards.');
+      }
+    },
+    async toggleCardAutoBan(cardName: string, enabled: boolean): Promise<void> {
+      if (!this.selectedProfile) {
+        return;
+      }
+      try {
+        const res = await roguelikeFetch('/api/roguelike/card-upgrade', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            profileId: this.selectedProfile.id,
+            mode: 'toggle_auto_ban',
+            cardName,
+            enabled,
+          }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) {
+            this.selectedProfile = data.profile;
+          }
+          if (enabled && data.autoBanned) {
+            this.showNotice(`⛔ ${cardName} marked Disable First and auto-banned immediately (2 pts spent).`);
+          } else if (enabled) {
+            this.showNotice(`⛔ ${cardName} marked Disable First — will hold points and auto-ban at 2 pts.`);
+          } else {
+            this.showNotice(`Removed Disable First from ${cardName}.`);
+          }
+        } else {
+          this.showNotice('Failed to update Disable First: ' + await res.text());
+        }
+      } catch (e) {
+        console.error('Failed to toggle Disable First:', e);
+        this.showNotice('Failed to update Disable First.');
       }
     },
     async setBanState(cardName: string, action: 'ban' | 'unban'): Promise<void> {

@@ -2,8 +2,9 @@
   <div
     class="rl-card-upgrade"
     :class="{
-      'rl-card-upgrade--ready': !isBanned && availablePoints > 0,
-      'rl-card-upgrade--mastered': !isBanned && availablePoints === 0 && progress.mastered,
+      'rl-card-upgrade--ready': !isBanned && !disableFirst && availablePoints > 0,
+      'rl-card-upgrade--disable-first': !isBanned && disableFirst,
+      'rl-card-upgrade--mastered': !isBanned && !disableFirst && availablePoints === 0 && progress.mastered,
       'rl-card-upgrade--banned': isBanned,
     }"
   >
@@ -17,6 +18,20 @@
         Level {{ level }} | Played {{ progress.timesPlayed }}x
         <span> | {{ playsToNext }} play(s) to next level</span>
         <span v-if="progress.mastered" class="rl-card-upgrade__mastered">★ MASTERED</span>
+      </div>
+      <div class="rl-card-upgrade__flags">
+        <button
+          type="button"
+          class="rl-card-upgrade__disable-first-btn"
+          :class="{'rl-card-upgrade__disable-first-btn--on': disableFirst}"
+          title="Withhold upgrade points on this card until it reaches 2 pts, then auto-buy Ban Card. Persists across Ascensions."
+          @click="$emit('toggle-disable-first', !disableFirst)"
+        >
+          ⛔ Disable First{{ disableFirst ? ': ON' : '' }}
+        </button>
+      </div>
+      <div v-if="disableFirst && !isBanned" class="rl-card-upgrade__disable-first-note">
+        Holding points ({{ Math.min(availablePoints, 2) }}/2 pts) — will auto-ban at 2 pts. Persists across Ascensions.
       </div>
       <div v-if="banLabel" class="rl-card-upgrade__ban-label">
         {{ banLabel }}
@@ -133,8 +148,12 @@ export default defineComponent({
       type: String,
       default: '',
     },
+    disableFirst: {
+      type: Boolean,
+      default: false,
+    },
   },
-  emits: ['buy', 'buy-max', 'skip'],
+  emits: ['buy', 'buy-max', 'skip', 'toggle-disable-first'],
   computed: {
     cardInfo() {
       return getCard(this.cardName as CardName);
@@ -216,9 +235,53 @@ export default defineComponent({
   border-left-color: #f4a460;
 }
 
+.rl-card-upgrade--disable-first {
+  border-left-color: #f87171;
+}
+
 .rl-card-upgrade--banned {
   border-left-color: #a44;
   opacity: 0.85;
+}
+
+.rl-card-upgrade__flags {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rl-card-upgrade__disable-first-btn {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  cursor: pointer;
+}
+
+.rl-card-upgrade__disable-first-btn:hover {
+  background: rgba(248, 113, 113, 0.18);
+}
+
+.rl-card-upgrade__disable-first-btn--on {
+  border-color: #f87171;
+  background: rgba(220, 38, 38, 0.32);
+  color: #fee2e2;
+  font-weight: 700;
+}
+
+.rl-card-upgrade__disable-first-note {
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(248, 113, 113, 0.12);
+  border-left: 3px solid #f87171;
+  color: #fecaca;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .rl-card-upgrade__art {

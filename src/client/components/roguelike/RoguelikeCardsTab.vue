@@ -5,10 +5,31 @@
       Each card levels up by being played. Every level grants
       <strong>1 upgrade point on that card only</strong>
       (separate from profile upgrade points on the Upgrades tab).
+      Toggle <strong>⛔ Disable First</strong> on any card to automatically withhold its upgrade points (even during Auto-Upgrade) until it reaches 2 pts, then auto-buy <strong>Ban Card</strong> — this toggle <strong>persists across Ascensions</strong>.
     </p>
 
     <!-- Ban management -->
-    <div v-if="banSlots > 0 || selfBannedCards.length > 0" class="rl-cards-tab__bans">
+    <div v-if="banSlots > 0 || selfBannedCards.length > 0 || autoBanCards.length > 0" class="rl-cards-tab__bans">
+      <div v-if="autoBanCards.length > 0" class="rl-cards-tab__ban-section">
+        <div class="rl-cards-tab__ban-heading">⛔ Disable First Queue ({{ autoBanCards.length }})</div>
+        <p class="rl-cards-tab__ban-help">
+          These cards withhold upgrade points until they reach 2 pts, then automatically buy Ban Card. Persists across Ascensions.
+        </p>
+        <div class="rl-cards-tab__ban-chips">
+          <span v-for="name in autoBanCards" :key="name" class="rl-cards-tab__ban-chip">
+            ⛔ {{ name }}
+            <button
+              type="button"
+              class="rl-cards-tab__unban-btn"
+              :title="'Remove Disable First from ' + name"
+              @click="$emit('toggle-auto-ban', name, false)"
+            >
+              ×
+            </button>
+          </span>
+        </div>
+      </div>
+
       <div v-if="selfBannedCards.length > 0" class="rl-cards-tab__ban-section">
         <div class="rl-cards-tab__ban-heading">Permanently Banned ({{ selfBannedCards.length }})</div>
         <p class="rl-cards-tab__ban-help">
@@ -142,8 +163,10 @@
             :progress="entry.progress"
             :show-skip="false"
             :show-title="false"
+            :disable-first="autoBanSet.has(entry.cardName)"
             @buy="(upgradeId) => $emit('buy-upgrade', entry.cardName, upgradeId)"
             @buy-max="(upgradeId) => $emit('auto-upgrade', {strategy: upgradeId, cardNames: [entry.cardName]})"
+            @toggle-disable-first="(enabled) => $emit('toggle-auto-ban', entry.cardName, enabled)"
           />
         </div>
         <div v-if="hasMoreActiveCards" class="rl-cards-tab__pagination">
@@ -175,8 +198,10 @@
             :show-skip="false"
             :show-title="false"
             :is-banned="true"
+            :disable-first="autoBanSet.has(entry.cardName)"
             :ban-label="entry.progress.canBan ? '⛔ Permanently banned (Ban Card upgrade)' : '⛔ Banned (wildcard slot)'"
             @buy="(upgradeId) => $emit('buy-upgrade', entry.cardName, upgradeId)"
+            @toggle-disable-first="(enabled) => $emit('toggle-auto-ban', entry.cardName, enabled)"
           />
         </div>
       </details>
@@ -218,7 +243,7 @@ export default defineComponent({
       required: true,
     },
   },
-  emits: ['buy-upgrade', 'auto-upgrade', 'ban', 'unban', 'error'],
+  emits: ['buy-upgrade', 'auto-upgrade', 'toggle-auto-ban', 'ban', 'unban', 'error'],
   data() {
     return {
       banDropdownSelection: '',
@@ -249,6 +274,12 @@ export default defineComponent({
   computed: {
     banSlots(): number {
       return calculateUpgradeBonuses(this.profile.upgradeTree).maxBanSlots;
+    },
+    autoBanCards(): ReadonlyArray<CardName> {
+      return [...(this.profile.autoBanCards ?? [])].sort((a, b) => a.localeCompare(b));
+    },
+    autoBanSet(): ReadonlySet<string> {
+      return new Set(this.profile.autoBanCards ?? []);
     },
     wildcardBannedCards(): ReadonlyArray<CardName> {
       return this.profile.upgradeTree?.bannedCards ?? [];

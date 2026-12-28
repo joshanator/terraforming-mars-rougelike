@@ -79,8 +79,10 @@
         :key="entry.cardName"
         :card-name="entry.cardName"
         :progress="entry.progress"
+        :disable-first="autoBanCards.includes(entry.cardName)"
         @buy="$emit('buy', entry.cardName, $event)"
         @buy-max="$emit('auto-upgrade', {strategy: $event, cardNames: [entry.cardName]})"
+        @toggle-disable-first="$emit('toggle-auto-ban', entry.cardName, $event)"
         @skip="$emit('skip', entry.cardName)"
       />
     </div>
@@ -107,8 +109,12 @@ export default defineComponent({
       type: Array as PropType<ReadonlyArray<CardProgressEntry>>,
       required: true,
     },
+    autoBanCards: {
+      type: Array as PropType<ReadonlyArray<string>>,
+      default: () => [],
+    },
   },
-  emits: ['buy', 'auto-upgrade', 'skip', 'skip-all'],
+  emits: ['buy', 'auto-upgrade', 'toggle-auto-ban', 'skip', 'skip-all'],
   data() {
     return {
       minUpgradePoints: 1,
