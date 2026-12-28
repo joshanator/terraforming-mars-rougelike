@@ -64,77 +64,79 @@
           style="padding: 4px 8px; font-size: 11px; color: #94a3b8; background: rgba(15,23,42,0.45); border: 1px dashed rgba(148,163,184,0.35); border-radius: 5px;">
           🏪 Market (Gen 2)
         </span>
-        <button
-          type="button"
-          @click="toggleDebugEvents"
-          title="Debug mode: auto-trigger events and show instant manual triggers"
-          :style="game.roguelikeBonuses.debugEvents ? 'padding: 4px 8px; font-size: 11px; background: rgba(160,80,255,0.45); color: #f0dcff; border: 1px solid #b57bff; border-radius: 4px; cursor: pointer;' : 'padding: 4px 7px; font-size: 11px; background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; cursor: pointer;'">
-          🐛{{ game.roguelikeBonuses.debugEvents ? ' Debug ON' : '' }}
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="toggleDebugMaxLuck"
-          title="Debug Max Luck: override Luck to 200 to max out Mythic relic, Card Edition, and event drop odds"
-          :style="game.roguelikeBonuses.debugMaxLuck ? 'padding: 4px 8px; font-size: 11px; background: rgba(34,197,94,0.38); color: #dcfce7; border: 1px solid #4ade80; border-radius: 4px; cursor: pointer; font-weight: 700;' : 'padding: 4px 8px; font-size: 11px; background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(74,222,128,0.45); border-radius: 4px; cursor: pointer; font-weight: 600;'">
-          🍀 Max Luck: {{ game.roguelikeBonuses.debugMaxLuck ? 'ON' : 'OFF' }}
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugMarket"
-          title="Immediately stock/refresh and open the Orbital Black Market (works even on Gen 1)"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(168,85,247,0.32); color: #f5d0fe; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          🏪 Market
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugDilemma"
-          title="Immediately trigger an FTL-style Orbital Dilemma choice event"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(56,189,248,0.28); color: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          🧭 Dilemma
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugEvent('mars_defense')"
-          title="Launch Mars Defense (Space Invaders)"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(244,164,96,0.28); color: #ffe2b8; border: 1px solid #f4a460; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          👾 Defense
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugEvent('asteroid_sweeper')"
-          title="Launch Asteroid Sweeper (Space Minesweeper + hidden Relic)"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(56,189,248,0.24); color: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          ☄️ Sweeper
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugEvent('solar_flare')"
-          title="Launch Solar Flare Runner (Pod Dodger + Relic Pod)"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(251,146,60,0.28); color: #ffedd5; border: 1px solid #fb923c; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          ☀️ Solar Flare
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugEvent('orbital_breaker')"
-          title="Launch Orbital Breaker (Kuiper Belt Breakout + Relic Core)"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(6,182,212,0.28); color: #cffafe; border: 1px solid #22d3ee; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          🧱 Breaker
-        </button>
-        <button
-          v-if="game.roguelikeBonuses.debugEvents"
-          type="button"
-          @click="triggerDebugRelic"
-          title="Immediately open a 1-of-3 Relic Draft"
-          style="padding: 4px 8px; font-size: 11px; background: rgba(192,132,252,0.28); color: #f3e8ff; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
-          🎁 Relic
-        </button>
+        <template v-if="game.roguelikeBonuses.debugMode">
+          <button
+            type="button"
+            @click="toggleDebugEvents"
+            title="Debug mode: auto-trigger events and show instant manual triggers"
+            :style="game.roguelikeBonuses.debugEvents ? 'padding: 4px 8px; font-size: 11px; background: rgba(160,80,255,0.45); color: #f0dcff; border: 1px solid #b57bff; border-radius: 4px; cursor: pointer;' : 'padding: 4px 7px; font-size: 11px; background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; cursor: pointer;'">
+            🐛{{ game.roguelikeBonuses.debugEvents ? ' Debug ON' : '' }}
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="toggleDebugMaxLuck"
+            title="Debug Max Luck: override Luck to 200 to max out Mythic relic, Card Edition, and event drop odds"
+            :style="game.roguelikeBonuses.debugMaxLuck ? 'padding: 4px 8px; font-size: 11px; background: rgba(34,197,94,0.38); color: #dcfce7; border: 1px solid #4ade80; border-radius: 4px; cursor: pointer; font-weight: 700;' : 'padding: 4px 8px; font-size: 11px; background: rgba(34,197,94,0.14); color: #86efac; border: 1px solid rgba(74,222,128,0.45); border-radius: 4px; cursor: pointer; font-weight: 600;'">
+            🍀 Max Luck: {{ game.roguelikeBonuses.debugMaxLuck ? 'ON' : 'OFF' }}
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugMarket"
+            title="Immediately stock/refresh and open the Orbital Black Market (works even on Gen 1)"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(168,85,247,0.32); color: #f5d0fe; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            🏪 Market
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugDilemma"
+            title="Immediately trigger an FTL-style Orbital Dilemma choice event"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(56,189,248,0.28); color: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            🧭 Dilemma
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugEvent('mars_defense')"
+            title="Launch Mars Defense (Space Invaders)"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(244,164,96,0.28); color: #ffe2b8; border: 1px solid #f4a460; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            👾 Defense
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugEvent('asteroid_sweeper')"
+            title="Launch Asteroid Sweeper (Space Minesweeper + hidden Relic)"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(56,189,248,0.24); color: #e0f2fe; border: 1px solid #38bdf8; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            ☄️ Sweeper
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugEvent('solar_flare')"
+            title="Launch Solar Flare Runner (Pod Dodger + Relic Pod)"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(251,146,60,0.28); color: #ffedd5; border: 1px solid #fb923c; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            ☀️ Solar Flare
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugEvent('orbital_breaker')"
+            title="Launch Orbital Breaker (Kuiper Belt Breakout + Relic Core)"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(6,182,212,0.28); color: #cffafe; border: 1px solid #22d3ee; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            🧱 Breaker
+          </button>
+          <button
+            v-if="game.roguelikeBonuses.debugEvents"
+            type="button"
+            @click="triggerDebugRelic"
+            title="Immediately open a 1-of-3 Relic Draft"
+            style="padding: 4px 8px; font-size: 11px; background: rgba(192,132,252,0.28); color: #f3e8ff; border: 1px solid #c084fc; border-radius: 4px; cursor: pointer; font-weight: 600;">
+            🎁 Relic
+          </button>
+        </template>
         <button
           @click="abortRoguelikeRun"
           title="End run early and receive 50% of XP earned so far"

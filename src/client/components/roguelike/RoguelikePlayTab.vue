@@ -16,7 +16,7 @@
             class="roguelike-play__seed-btn"
             @click="showAdvancedOptions = !showAdvancedOptions"
           >
-            ⚙️ Seed &amp; Debug{{ (runSeed || debugEvents) ? ' (Active)' : '' }} {{ showAdvancedOptions ? '▲' : '▾' }}
+            {{ debugAllowed ? '⚙️ Seed & Debug' : '⚙️ Run Seed' }}{{ (runSeed || (debugAllowed && debugEvents)) ? ' (Active)' : '' }} {{ showAdvancedOptions ? '▲' : '▾' }}
           </button>
         </div>
         <div v-if="showAdvancedOptions" style="margin-top: 8px;">
@@ -34,7 +34,11 @@
               Clear
             </button>
           </div>
-          <label class="roguelike-play__debug-toggle" title="Auto-trigger Mars Defense every generation and show an instant trigger button in-game">
+          <label
+            v-if="debugAllowed"
+            class="roguelike-play__debug-toggle"
+            title="Auto-trigger Mars Defense every generation and show an instant trigger button in-game"
+          >
             <input v-model="debugEvents" type="checkbox" @change="persistDebugEvents">
             <span>🐛 Debug Mode: Auto-trigger Random Events (Mars Defense)</span>
           </label>
@@ -43,7 +47,7 @@
       <button
         type="button"
         class="roguelike-play__start"
-        @click="$emit('start', {seed: runSeed.trim() || undefined, debugEvents, protocols: effectiveSelectedProtocols})">
+        @click="$emit('start', {seed: runSeed.trim() || undefined, debugEvents: debugAllowed && debugEvents, protocols: effectiveSelectedProtocols})">
         {{ protocolEffects.totalHeat > 0 ? `Start Run (🔥 Heat ${protocolEffects.totalHeat})` : 'Start Roguelike Run' }}
       </button>
     </div>
@@ -375,13 +379,17 @@ export default defineComponent({
       type: Number,
       default: 1,
     },
+    debugAllowed: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['start'],
   data() {
     let savedDebug = false;
     let savedProtocols: RunProtocolId[] = [];
     try {
-      savedDebug = localStorage.getItem('tm_roguelike_debug_events') === '1';
+      savedDebug = this.debugAllowed && localStorage.getItem('tm_roguelike_debug_events') === '1';
       const rawProtocols = localStorage.getItem('tm_roguelike_selected_protocols');
       if (rawProtocols) {
         savedProtocols = sanitizeProtocolIds(JSON.parse(rawProtocols));

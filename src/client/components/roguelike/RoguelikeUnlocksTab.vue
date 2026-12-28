@@ -18,6 +18,7 @@
           </div>
         </div>
         <label
+          v-if="profile.debugMode"
           class="rl-unlocks__debug-toggle"
           title="Reveal all shadowed hidden content without unlocking (synced with Debug Mode)"
         >
@@ -356,10 +357,12 @@ export default defineComponent({
   },
   data() {
     let savedDebug = false;
-    try {
-      savedDebug = localStorage.getItem(DEBUG_STORAGE_KEY) === '1';
-    } catch {
-      savedDebug = false;
+    if (this.profile.debugMode) {
+      try {
+        savedDebug = localStorage.getItem(DEBUG_STORAGE_KEY) === '1';
+      } catch {
+        savedDebug = false;
+      }
     }
     return {
       debugRevealAll: savedDebug,

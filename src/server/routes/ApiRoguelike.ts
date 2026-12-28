@@ -136,6 +136,7 @@ export class ApiRoguelikeProfiles extends Handler {
       totalWins: p.stats.totalWins,
       activeRun: p.activeRun,
       progressionSpeed: getProfileProgressionSpeed(p),
+      debugMode: Boolean(p.debugMode),
     }));
     responses.writeJson(res, summaries);
   }
@@ -145,6 +146,7 @@ export class ApiRoguelikeProfiles extends Handler {
       name?: unknown;
       skipTutorials?: unknown;
       progressionSpeed?: unknown;
+      debugMode?: unknown;
     }>(req);
     const validName = validateProfileName(body?.name);
     if (!validName) {
@@ -155,6 +157,7 @@ export class ApiRoguelikeProfiles extends Handler {
     const skipTutorials = body?.skipTutorials === true;
     const progressionSpeed = isValidProgressionSpeed(body?.progressionSpeed) ?
       body.progressionSpeed : 1;
+    const debugMode = body?.debugMode === true;
 
     const user = await extractRequestFirebaseUser(req);
     const guestOwner = extractRequestGuestOwner(req);
@@ -176,6 +179,7 @@ export class ApiRoguelikeProfiles extends Handler {
     const profile = ProfileManager.getInstance().createProfile(validName, effectiveOwner, {
       skipTutorials,
       progressionSpeed,
+      debugMode,
     });
     await ProfileManager.getInstance().flush();
     responses.writeJson(res, profile);

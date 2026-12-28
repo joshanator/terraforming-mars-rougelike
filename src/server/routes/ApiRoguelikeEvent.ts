@@ -373,6 +373,11 @@ export class ApiRoguelikeDebugEvent extends Handler {
         responses.badRequest(req, res, 'Not a roguelike game');
         return;
       }
+      const profile = ProfileManager.getInstance().getProfile(game.gameOptions.roguelikeProfileId);
+      if (profile && !profile.debugMode) {
+        responses.forbidden(req, res, 'Debug mode is disabled on this profile');
+        return;
+      }
 
       const player = game.getPlayerById(parsed.playerId);
       if (!player.roguelikeData) {

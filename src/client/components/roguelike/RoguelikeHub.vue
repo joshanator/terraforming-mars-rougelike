@@ -125,6 +125,14 @@
           >
           <span>No tutorials (skip first-time mechanic popups)</span>
         </label>
+
+        <label class="rl-hub__checkbox-option">
+          <input
+            v-model="newProfileDebugMode"
+            type="checkbox"
+          >
+          <span>🐛 Debug mode (enable in-game event triggers, max luck, &amp; codex reveal)</span>
+        </label>
       </div>
 
       <div v-if="profiles.length > 0">
@@ -140,6 +148,9 @@
               {{ p.name }}
               <span v-if="p.progressionSpeed && p.progressionSpeed !== 1" class="rl-hub__speed-pill">
                 {{ p.progressionSpeed }}× Speed
+              </span>
+              <span v-if="p.debugMode" class="rl-hub__speed-pill">
+                🐛 Debug
               </span>
               <span v-if="p.activeRun" class="rl-hub__active-pill">In-Progress Run</span>
             </div>
@@ -249,6 +260,7 @@
             :ascension-nodes-unlocked="ascensionUnlockedNodes.size"
             :unlocked-protocols="selectedProfile.discoveredProtocols ?? []"
             :max-active-protocols="maxActiveProtocols"
+            :debug-allowed="Boolean(selectedProfile.debugMode)"
             @start="startRun"
           />
 
@@ -380,6 +392,7 @@ interface ProfileSummary {
   totalWins: number;
   activeRun?: RoguelikeActiveRun;
   progressionSpeed?: ProgressionSpeed;
+  debugMode?: boolean;
 }
 
 interface PlaySettingsModel {
@@ -431,6 +444,7 @@ function toProfileSummary(profile: RoguelikeProfile | ProfileSummary): ProfileSu
     totalWins: full.stats?.totalWins ?? 0,
     activeRun: full.activeRun,
     progressionSpeed: getProfileProgressionSpeed(full),
+    debugMode: Boolean(full.debugMode),
   };
 }
 
@@ -454,6 +468,7 @@ export default defineComponent({
       showGuide: false,
       newProfileName: '',
       newProfileSkipTutorials: false,
+      newProfileDebugMode: false,
       newProfileSpeed: 1 as ProgressionSpeed,
       progressionSpeedOptions: PROGRESSION_SPEED_OPTIONS,
       selectedProfile: null as RoguelikeProfile | null,
@@ -702,6 +717,7 @@ export default defineComponent({
             name,
             skipTutorials: this.newProfileSkipTutorials,
             progressionSpeed: this.newProfileSpeed,
+            debugMode: this.newProfileDebugMode,
           }),
         });
         if (res.ok) {
@@ -709,6 +725,7 @@ export default defineComponent({
           this.profiles.push(toProfileSummary(created));
           this.newProfileName = '';
           this.newProfileSkipTutorials = false;
+          this.newProfileDebugMode = false;
           this.newProfileSpeed = 1;
           this.statusNotice = '';
         } else {

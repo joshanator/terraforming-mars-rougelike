@@ -222,6 +222,8 @@ export interface RoguelikeProfile {
    * All balancing and testing uses the default 1x speed.
    */
   progressionSpeed?: ProgressionSpeed;
+  /** Whether Debug Mode tools (event triggers, max luck, codex reveal) were enabled at profile creation */
+  debugMode?: boolean;
   /** Timestamp of profile creation */
   createdAt: number;
   /** Timestamp of last update */
@@ -234,6 +236,7 @@ export type ProgressionSpeed = typeof PROGRESSION_SPEED_OPTIONS[number];
 export interface CreateProfileOptions {
   skipTutorials?: boolean;
   progressionSpeed?: ProgressionSpeed;
+  debugMode?: boolean;
 }
 
 export function isValidProgressionSpeed(value: unknown): value is ProgressionSpeed {
@@ -279,6 +282,7 @@ export function createProfile(name: string, options?: CreateProfileOptions): Rog
     ascensionStats: createProfileStats(),
     seenTutorials: options?.skipTutorials ? [...ALL_MECHANIC_TUTORIAL_IDS] : [],
     progressionSpeed,
+    ...(options?.debugMode === true ? {debugMode: true} : {}),
     createdAt: now,
     updatedAt: now,
   };

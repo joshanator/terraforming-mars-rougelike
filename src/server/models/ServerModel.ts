@@ -270,6 +270,7 @@ export class Server {
         settings.ascension.effects.eventRewardBonus,
       ),
       completedEventsCount: player?.roguelikeData?.completedEvents?.length ?? 0,
+      debugMode: Boolean(ProfileManager.getInstance().getProfile(profileId)?.debugMode),
       debugEvents: Boolean(player?.roguelikeData?.debugEvents),
       debugMaxLuck: Boolean(player?.roguelikeData?.debugMaxLuck),
       totalLuck: player ? getPlayerTotalLuck(game, player) : 0,
