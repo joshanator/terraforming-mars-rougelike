@@ -1,4 +1,5 @@
 import {CardModel} from './CardModel';
+import {CardName} from '../cards/CardName';
 import {ColonyModel} from './ColonyModel';
 import {Color, ColorWithNeutral} from '../Color';
 import {PayProductionModel} from './PayProductionUnitsModel';
@@ -54,6 +55,7 @@ export type SelectProjectCardToPlayModel = BaseInputModel & {
   kuiperAsteroids: number;
   auroraiData: number;
   spireScience: number;
+  maxCounts?: Partial<Record<CardName, number>>;
 }
 
 export type SelectCardModel = BaseInputModel & {

@@ -75,6 +75,8 @@ export class ServeAsset extends Handler {
 
     const file = toFile.file;
 
+    const isImmutable = this.cacheAssets && this.isImmutableAsset(file);
+
     // asset caching
     const buffer = this.cacheAssets ? this.cache.get(file) : undefined;
     if (buffer !== undefined) {
@@ -82,8 +84,10 @@ export class ServeAsset extends Handler {
         responses.notModified(res);
         return;
       }
-      res.setHeader('Cache-Control', 'must-revalidate');
+      res.setHeader('Cache-Control', isImmutable ? 'public, max-age=31536000, immutable' : 'must-revalidate');
       res.setHeader('ETag', buffer.hash);
+    } else if (isImmutable) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (this.cacheAssets === false) {
       res.setHeader('Cache-Control', 'max-age=' + this.cacheAgeSeconds);
     }
@@ -117,6 +121,15 @@ export class ServeAsset extends Handler {
       console.log(err);
       throw RouteError.internalServerError('Cannot serve ' + path);
     }
+  }
+
+  private isImmutableAsset(file: string): boolean {
+    const clean = file.replace(/\.(gz|br)$/, '');
+    return (
+      clean.startsWith('build/chunks/') ||
+      clean.startsWith('build/assets/') ||
+      /^build\/(?:main|client)-[A-Za-z0-9_-]+\.(?:js|css)$/.test(clean)
+    );
   }
 
   private exists(file: string): boolean {

@@ -3,6 +3,7 @@ import * as path from 'path';
 import {
   RoguelikeProfile,
   RoguelikeActiveRun,
+  CreateProfileOptions,
   RunHistoryEntry,
   MAX_RUN_HISTORY,
   ProfileStats,
@@ -15,11 +16,28 @@ import {
   isAscensionUnlocked,
   getAvailableAscensionPoints,
   getPendingAscensionPoints,
+  getProfileProgressionSpeed,
   canAscend,
   isAscensionTreeAvailable,
   PROFILE_VERSION,
 } from '../../common/roguelike/Profile';
 import {RunRelicId} from '../../common/roguelike/RunRelics';
+import {RunContractId} from '../../common/roguelike/RunContracts';
+import {RunEventType} from '../../common/roguelike/RunEvents';
+import {
+  ALL_RUN_PROTOCOLS,
+  RunProtocolId,
+  computeProtocolEffects,
+  getRunProtocol,
+} from '../../common/roguelike/RunProtocols';
+import {
+  AchievementNodeId,
+  canUnlockAchievementNode,
+  computeAchievementTreeEffects,
+  computeAvailableAchievementPoints,
+  createAchievementTreeState,
+  evaluateAchievements,
+} from '../../common/roguelike/Achievements';
 import {getEarnedAscensionPoints} from '../../common/roguelike/AscensionPoints';
 import {createUpgradeTreeState} from '../../common/roguelike/UpgradeTreeState';
 import {RunStats} from '../../common/roguelike/XPReward';
@@ -32,6 +50,8 @@ import {
   getCardProgressMultiplier,
 } from '../../common/roguelike/CardProgress';
 import {
+  AutoUpgradeStrategy,
+  applyAutoCardUpgrade,
   purchaseCardUpgrade as purchaseCardUpgradeOnProgress,
   recomputeCardBonuses,
 } from '../../common/roguelike/CardUpgrade';
@@ -414,8 +434,12 @@ export class ProfileManager {
   }
 
   /** Create a new profile (optionally bound to a Firebase Auth ownerUid) */
-  public createProfile(name: string, ownerUid?: string): RoguelikeProfile {
-    const profile = createProfile(name);
+  public createProfile(
+    name: string,
+    ownerUid?: string,
+    options?: CreateProfileOptions,
+  ): RoguelikeProfile {
+    const profile = createProfile(name, options);
     if (ownerUid) {
       profile.ownerUid = ownerUid;
     }
@@ -448,9 +472,20 @@ export class ProfileManager {
   }
 
   /** Attach an unclaimed guest profile to a signed-in user's UID */
-  public claimProfile(profileId: string, ownerUid: string): RoguelikeProfile | undefined {
+  public claimProfile(
+    profileId: string,
+    ownerUid: string,
+    allowedPreviousOwnerUid?: string,
+  ): RoguelikeProfile | undefined {
     const profile = this.profiles.get(profileId);
-    if (!profile || (profile.ownerUid && profile.ownerUid !== ownerUid)) {
+    if (!profile) {
+      return undefined;
+    }
+    const canTransfer =
+      !profile.ownerUid ||
+      profile.ownerUid === ownerUid ||
+      (allowedPreviousOwnerUid !== undefined && profile.ownerUid === allowedPreviousOwnerUid);
+    if (!canTransfer) {
       return undefined;
     }
     profile.ownerUid = ownerUid;
@@ -523,10 +558,13 @@ export class ProfileManager {
       playCounts.set(cardName, (playCounts.get(cardName) ?? 0) + 1);
     }
     const upgradeBonuses = calculateUpgradeBonuses(profile.upgradeTree);
+    const achievementBonuses = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
     const cardProgressMultiplier = getCardProgressMultiplier(
       upgradeBonuses.cardProgressMultiplier,
       getAscensionCardProgressMultiplier(profile.ascensionTree?.unlockedNodes ?? []),
-    );
+      getProfileProgressionSpeed(profile),
+    ) * achievementBonuses.cardProgressMultiplier;
+    const autoBanSet = new Set<CardName>(profile.autoBanCards ?? []);
     for (const cardName of rewards.cardsProgressed) {
       let progress = getCardProgress(profile, cardName);
       if (!progress) {
@@ -539,6 +577,10 @@ export class ProfileManager {
       // Keep cached bonuses consistent (e.g. after migrating older saves).
       const meta = getCardMetadata(cardName as CardName);
       recomputeCardBonuses(progress, meta.type, meta.cost);
+      // Cards marked "Disable First" automatically spend 2 pts on Ban Card as soon as affordable.
+      if (autoBanSet.has(cardName as CardName) && !progress.canBan) {
+        purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', meta.type, meta.cost);
+      }
       setCardProgress(profile, cardName, progress);
     }
 
@@ -568,6 +610,43 @@ export class ProfileManager {
     };
     const history = [historyEntry, ...(profile.runHistory ?? [])];
     profile.runHistory = history.slice(0, MAX_RUN_HISTORY);
+
+    const activeProtocols = rewards.runStats.activeProtocols ?? [];
+    const activeProtocolEffects = computeProtocolEffects(activeProtocols);
+    const masteredCount = profile.cardProgress.filter((c) => c.progress.mastered).length;
+    const selfBannedCount = profile.cardProgress.filter((c) => c.progress.canBan).length;
+    const achEval = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
+      totalRuns: profile.stats.totalRuns,
+      totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
+      ascensionCount: profile.ascensionCount ?? 0,
+      masteredCardCount: masteredCount,
+      lifetimeTilesPlaced: profile.stats.totalTilesPlaced,
+      lifetimeCardsPlayed: profile.stats.totalCardsPlayed,
+      selfBannedCardCount: selfBannedCount,
+      discoveredRelicsCount: profile.discoveredRelics?.length ?? 0,
+      discoveredEventsCount: profile.discoveredEvents?.length ?? 0,
+      discoveredProtocolsCount: profile.discoveredProtocols?.length ?? 0,
+      runWon: rewards.runStats.won,
+      fullTerraformWin: Boolean(rewards.runStats.fullTerraformWin),
+      anyGlobalMaxed: rewards.runStats.temperatureMaxed || rewards.runStats.oxygenMaxed || rewards.runStats.oceansMaxed || rewards.runStats.venusMaxed,
+      runGenerations: rewards.runStats.generations,
+      runTR: rewards.runStats.finalTR,
+      runCardsPlayed: rewards.runStats.cardsPlayed,
+      runTilesPlaced: rewards.runStats.tilesPlaced,
+      runFinalVP: rewards.runStats.finalVP,
+      runContractsCompleted: rewards.runStats.contractsCompleted ?? 0,
+      runRelicsCount: rewards.runStats.relicsChosen?.length ?? 0,
+      activeProtocolCount: activeProtocolEffects.activeProtocols.length,
+      activeProtocolHeat: activeProtocolEffects.totalHeat,
+    });
+    if (achEval.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...achEval.newlyUnlocked]));
+    }
+    if (achEval.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...achEval.newlyUnlockedProtocols]));
+    }
 
     this.saveProfile(profile);
     return profile;
@@ -659,6 +738,107 @@ export class ProfileManager {
   }
 
   /**
+   * Bulk auto-upgrade cards on a profile using a single-category strict strategy
+   * or smart 'auto' priority. Skips banned cards and leaves leftover points unspent
+   * when a specific upgrade category is chosen.
+   */
+  public autoUpgradeCards(
+    profileId: string,
+    strategy: AutoUpgradeStrategy,
+    cardNames?: ReadonlyArray<CardName>,
+  ): {success: boolean; cardsUpgraded: number; ranksPurchased: number; error?: string} {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {success: false, cardsUpgraded: 0, ranksPurchased: 0, error: 'Profile not found'};
+    }
+
+    const wildcardBanned = new Set<CardName>(profile.upgradeTree?.bannedCards ?? []);
+    const autoBanSet = new Set<CardName>(profile.autoBanCards ?? []);
+    const targetNames: ReadonlyArray<CardName> = cardNames && cardNames.length > 0 ?
+      cardNames :
+      profile.cardProgress.map((cp) => cp.cardName);
+
+    let cardsUpgraded = 0;
+    let ranksPurchased = 0;
+
+    for (const cardName of targetNames) {
+      const existing = getCardProgress(profile, cardName);
+      if (!existing || existing.canBan || wildcardBanned.has(cardName)) {
+        continue;
+      }
+      const progress = this.applyCardStartingLevel(profile, existing);
+      let card;
+      try {
+        card = newCard(cardName);
+      } catch {
+        continue;
+      }
+      // Cards marked "Disable First" withhold points until they can auto-buy Ban Card.
+      if (autoBanSet.has(cardName)) {
+        const banRes = purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', card.type, card.cost);
+        if (banRes.ok) {
+          setCardProgress(profile, cardName, progress);
+          cardsUpgraded++;
+          ranksPurchased++;
+        }
+        continue;
+      }
+      const bought = applyAutoCardUpgrade(progress, strategy, card.type, card.cost);
+      if (bought > 0) {
+        setCardProgress(profile, cardName, progress);
+        cardsUpgraded++;
+        ranksPurchased += bought;
+      }
+    }
+
+    if (ranksPurchased > 0) {
+      this.saveProfile(profile);
+    }
+    return {success: true, cardsUpgraded, ranksPurchased};
+  }
+
+  /**
+   * Toggle the cross-ascension "Disable First" flag on a card.
+   * When enabled, the card withholds upgrade points until it has 2 available pts,
+   * then automatically purchases Ban Card (including immediately if already affordable).
+   */
+  public setCardAutoBan(
+    profileId: string,
+    cardName: CardName,
+    enabled: boolean,
+  ): {success: boolean; autoBanned: boolean; error?: string} {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {success: false, autoBanned: false, error: 'Profile not found'};
+    }
+
+    const current = new Set<CardName>(profile.autoBanCards ?? []);
+    if (enabled) {
+      current.add(cardName);
+    } else {
+      current.delete(cardName);
+    }
+    profile.autoBanCards = Array.from(current);
+
+    let autoBanned = false;
+    if (enabled) {
+      const existing = getCardProgress(profile, cardName);
+      if (existing && !existing.canBan) {
+        const progress = this.applyCardStartingLevel(profile, existing);
+        const meta = getCardMetadata(cardName);
+        const res = purchaseCardUpgradeOnProgress(progress, 'ban_eligibility', meta.type, meta.cost);
+        if (res.ok) {
+          setCardProgress(profile, cardName, progress);
+          autoBanned = true;
+        }
+      }
+    }
+
+    this.saveProfile(profile);
+    return {success: true, autoBanned};
+  }
+
+  /**
    * Ban a card using one of the player's wildcard ban slots (from the upgrade
    * tree). Wildcard slots can ban ANY card. Cards banned permanently via their
    * own "Ban Card" upgrade are tracked separately and do not use a slot, so
@@ -679,7 +859,9 @@ export class ProfileManager {
     }
 
     const bonuses = calculateUpgradeBonuses(profile.upgradeTree);
-    if (profile.upgradeTree.bannedCards.length >= bonuses.maxBanSlots) {
+    const achBonuses = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
+    const totalBanSlots = bonuses.maxBanSlots + achBonuses.banSlotsBonus;
+    if (profile.upgradeTree.bannedCards.length >= totalBanSlots) {
       return {success: false, error: 'No wildcard ban slots available'};
     }
 
@@ -728,6 +910,34 @@ export class ProfileManager {
     return profile.cardProgress
       .filter((cp) => cp.progress.canBan)
       .map((cp) => cp.cardName);
+  }
+
+  /**
+   * Permanently erase (self-ban) a card from a profile's roguelike deck without
+   * consuming a wildcard ban slot (used by Mythic Chrono-Erasure Matrix).
+   */
+  public permanentlyEraseCard(profileId: string, cardName: CardName): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    let entry = profile.cardProgress.find((cp) => cp.cardName === cardName);
+    if (!entry) {
+      entry = {
+        cardName,
+        progress: createCardProgress(),
+      };
+      profile.cardProgress.push(entry);
+    }
+    entry.progress.upgrades = entry.progress.upgrades ?? {};
+    entry.progress.upgrades.ban_eligibility = 1;
+    entry.progress.canBan = true;
+    const wildcardIdx = profile.upgradeTree.bannedCards.indexOf(cardName);
+    if (wildcardIdx !== -1) {
+      profile.upgradeTree.bannedCards.splice(wildcardIdx, 1);
+    }
+    this.saveProfile(profile);
+    return true;
   }
 
   /**
@@ -816,15 +1026,181 @@ export class ProfileManager {
       pointsEarned,
     );
 
-    // Reset everything that is not the ascension tree or lifetime stats.
+    // Reset everything that is not the ascension tree, achievements, or lifetime stats.
     profile.totalXP = 0;
     profile.ascensionCycleStartXP = 0;
     profile.upgradeTree = createUpgradeTreeState();
     profile.cardProgress = [];
     profile.ascensionStats = createProfileStats();
+    profile.ascensionUnlockedCards = [];
+
+    const ascAchEval = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
+      totalRuns: profile.stats.totalRuns,
+      totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
+      ascensionCount: profile.ascensionCount ?? 0,
+      masteredCardCount: 0,
+    });
+    if (ascAchEval.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...ascAchEval.newlyUnlocked]));
+    }
+    if (ascAchEval.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...ascAchEval.newlyUnlockedProtocols]));
+    }
 
     this.saveProfile(profile);
     return {success: true, pointsEarned, profile};
+  }
+
+  /**
+   * Unlock a custom card for the remainder of the current ascension cycle
+   * (granted by Rare/Epic/Legendary Blueprint Relics).
+   */
+  public unlockAscensionCard(profileId: string, cardName: CardName): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    const list = profile.ascensionUnlockedCards ?? [];
+    if (list.includes(cardName)) {
+      return false;
+    }
+    list.push(cardName);
+    profile.ascensionUnlockedCards = list;
+    this.saveProfile(profile);
+    return true;
+  }
+
+  /** Record a lifetime Codex relic discovery on the profile. */
+  public recordDiscoveredRelic(profileId: string, relicId: RunRelicId): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    const list = profile.discoveredRelics ?? [];
+    if (list.includes(relicId)) {
+      return false;
+    }
+    list.push(relicId);
+    profile.discoveredRelics = list;
+    this.saveProfile(profile);
+    return true;
+  }
+
+  /** Record a lifetime Codex contract discovery on the profile. */
+  public recordDiscoveredContract(profileId: string, contractId: RunContractId): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    const list = profile.discoveredContracts ?? [];
+    if (list.includes(contractId)) {
+      return false;
+    }
+    list.push(contractId);
+    profile.discoveredContracts = list;
+    this.saveProfile(profile);
+    return true;
+  }
+
+  /** Record a lifetime Codex random event discovery on the profile. */
+  public recordDiscoveredEvent(profileId: string, eventType: RunEventType): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    const list = profile.discoveredEvents ?? [];
+    if (list.includes(eventType)) {
+      return false;
+    }
+    list.push(eventType);
+    profile.discoveredEvents = list;
+    this.saveProfile(profile);
+    return true;
+  }
+
+  /** Record a lifetime Mission Protocol discovery on the profile. */
+  public recordDiscoveredProtocol(profileId: string, protocolId: RunProtocolId): boolean {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return false;
+    }
+    const list = profile.discoveredProtocols ?? [];
+    if (list.includes(protocolId)) {
+      return false;
+    }
+    list.push(protocolId);
+    profile.discoveredProtocols = list;
+    this.saveProfile(profile);
+    return true;
+  }
+
+  /** Discover one random still-locked Mission Protocol (rare minigame signal drop). */
+  public discoverRandomLockedProtocol(profileId: string, nextInt: (max: number) => number): string | undefined {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return undefined;
+    }
+    const owned = new Set(profile.discoveredProtocols ?? []);
+    const locked = ALL_RUN_PROTOCOLS.filter((p) => !owned.has(p.id));
+    if (locked.length === 0) {
+      return undefined;
+    }
+    const picked = locked[nextInt(locked.length)];
+    this.recordDiscoveredProtocol(profileId, picked.id);
+    return getRunProtocol(picked.id)?.name ?? picked.id;
+  }
+
+  /** Evaluate minigame-score achievements (e.g. Orbital Arcade Ace -> Overclocked Hazards). */
+  public recordMinigameScore(profileId: string, score: number): {
+    newlyUnlocked: ReadonlyArray<string>;
+    newlyUnlockedProtocols: ReadonlyArray<RunProtocolId>;
+  } {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {newlyUnlocked: [], newlyUnlockedProtocols: []};
+    }
+    const masteredCount = profile.cardProgress.filter((c) => c.progress.mastered).length;
+    const evalRes = evaluateAchievements({
+      alreadyUnlocked: profile.unlockedAchievements ?? [],
+      totalRuns: profile.stats.totalRuns,
+      totalWins: profile.stats.totalWins,
+      longestWinStreak: profile.stats.longestWinStreak,
+      ascensionCount: profile.ascensionCount ?? 0,
+      masteredCardCount: masteredCount,
+      minigameHighScore: score,
+    });
+    if (evalRes.newlyUnlocked.length > 0) {
+      profile.unlockedAchievements = Array.from(new Set([...(profile.unlockedAchievements ?? []), ...evalRes.newlyUnlocked]));
+    }
+    if (evalRes.newlyUnlockedProtocols.length > 0) {
+      profile.discoveredProtocols = Array.from(new Set([...(profile.discoveredProtocols ?? []), ...evalRes.newlyUnlockedProtocols]));
+    }
+    if (evalRes.newlyUnlocked.length > 0 || evalRes.newlyUnlockedProtocols.length > 0) {
+      this.saveProfile(profile);
+    }
+    return evalRes;
+  }
+
+  /** Unlock a permanent node in the compact Achievement Unlock Tree. */
+  public unlockAchievementNode(
+    profileId: string,
+    nodeId: AchievementNodeId,
+  ): {success: boolean; error?: string; profile?: RoguelikeProfile} {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return {success: false, error: 'Profile not found'};
+    }
+    const tree = profile.achievementTree ?? createAchievementTreeState();
+    const available = computeAvailableAchievementPoints(profile.unlockedAchievements, tree.unlockedNodes);
+    if (!canUnlockAchievementNode(nodeId, tree.unlockedNodes, available)) {
+      return {success: false, error: 'Cannot unlock this achievement node (check prerequisites or points)'};
+    }
+    tree.unlockedNodes = [...tree.unlockedNodes, nodeId];
+    profile.achievementTree = tree;
+    this.saveProfile(profile);
+    return {success: true, profile};
   }
 
   /** Get computed bonuses for a profile */
@@ -923,6 +1299,31 @@ export class ProfileManager {
     }
 
     return progress.freeDeckPurchase ?? false;
+  }
+
+  /** Record one or more first-time mechanic tutorials as seen on a profile. */
+  public markTutorialsSeen(
+    profileId: string,
+    tutorialIds: ReadonlyArray<import('../../common/roguelike/MechanicTutorials').MechanicTutorialId>,
+  ): RoguelikeProfile | undefined {
+    const profile = this.profiles.get(profileId);
+    if (!profile) {
+      return undefined;
+    }
+    const existing = new Set(profile.seenTutorials ?? []);
+    let changed = false;
+    for (const id of tutorialIds) {
+      if (!existing.has(id)) {
+        existing.add(id);
+        changed = true;
+      }
+    }
+    if (changed || !profile.seenTutorials) {
+      profile.seenTutorials = Array.from(existing);
+      profile.updatedAt = Date.now();
+      this.saveProfile(profile);
+    }
+    return profile;
   }
 
   private applyCardStartingLevel(profile: RoguelikeProfile, progress: CardProgress): CardProgress {

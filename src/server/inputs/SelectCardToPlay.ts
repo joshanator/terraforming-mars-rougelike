@@ -23,6 +23,7 @@ export type Config = {
   title?: string | Message,
   buttonLabel?: string,
   adjustedCost?: (card: IStandardProjectCard) => number,
+  allowMultiple?: boolean,
 };
 
 export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProjectCard> extends BasePlayerInput<T> {
@@ -52,7 +53,21 @@ export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProject
       }));
   }
 
+  protected getMaxCount(_card: T): number {
+    return 1;
+  }
+
   public toModel(player: IPlayer): SelectProjectCardToPlayModel {
+    let maxCounts: Partial<Record<CardName, number>> | undefined;
+    if (this.config?.allowMultiple === true) {
+      maxCounts = {};
+      for (const card of this.cards) {
+        const max = this.getMaxCount(card);
+        if (max > 1) {
+          maxCounts[card.name] = max;
+        }
+      }
+    }
     return {
       title: this.title,
       buttonLabel: this.buttonLabel,
@@ -71,6 +86,7 @@ export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProject
       kuiperAsteroids: player.getSpendable('kuiperAsteroids'),
       auroraiData: player.getSpendable('auroraiData'),
       spireScience: player.getSpendable('spireScience'),
+      ...(maxCounts !== undefined ? {maxCounts} : {}),
     };
   }
 
@@ -104,14 +120,23 @@ export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProject
     }
     const card = this.cards[cardIndex];
 
+    const count = input.count ?? 1;
+    if (!Number.isInteger(count) || count < 1) {
+      throw new InputError('Invalid count');
+    }
+    const maxCount = this.getMaxCount(card);
+    if (count > maxCount) {
+      throw new InputError(`Cannot play ${card.name} ${count} times (max ${maxCount})`);
+    }
+
     this.validate(card, input, details);
 
-    this.payAndPlay(card, input.payment);
+    this.payAndPlay(card, input.payment, count);
     return undefined;
   }
 
   protected abstract validate(card: T, input: SelectProjectCardToPlayResponse, details: PlayCardMetadata): void;
 
   // Public for tests
-  public abstract payAndPlay(card: T, payment: Payment): void;
+  public abstract payAndPlay(card: T, payment: Payment, count?: number): void;
 }

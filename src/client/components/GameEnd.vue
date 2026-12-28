@@ -9,35 +9,69 @@
             <div class="game-end-solo-img">
               <img src="assets/solo_win.png">
             </div>
-            <div class="game-end-notice">
-              <span v-i18n>But it isn't the reason to stop making Mars better.</span>
-            </div>
-            <ul class="game_end_list">
-              <li v-i18n>Try to win with expansions enabled</li>
-              <li v-i18n>Try to win before the last generation</li>
-              <li><span v-i18n>Can you get</span> {{ participant.players[0].victoryPointsBreakdown.total + 10 }}<span v-i18n>+ Victory Points?</span></li>
-            </ul>
+            <template v-if="!game.roguelikeXPSummary">
+              <div class="game-end-notice">
+                <span v-i18n>But it isn't the reason to stop making Mars better.</span>
+              </div>
+              <ul class="game_end_list">
+                <li v-i18n>Try to win with expansions enabled</li>
+                <li v-i18n>Try to win before the last generation</li>
+                <li><span v-i18n>Can you get</span> {{ participant.players[0].victoryPointsBreakdown.total + 10 }}<span v-i18n>+ Victory Points?</span></li>
+              </ul>
+            </template>
           </div>
         </div>
         <div v-else>
           <div class="game-end-fail">
             <h2 v-i18n>Sorry, you lose.</h2>
-            <div class="game-end-notice">
-              <span v-i18n>Next time you will get more luck!</span><br>
-              <span v-i18n>Also, take into account these small hints to win:</span>
-            </div>
-            <ul class="game_end_list" v-i18n>
-              <li>Concentrate more on Global parameters, not on Victory Points</li>
-              <li>Don't be greedy with card selection</li>
-              <li>Try to increase heat production, not Megacredits</li>
-              <li>Try starting with the Beginner corporation</li>
-            </ul>
+            <template v-if="!game.roguelikeXPSummary">
+              <div class="game-end-notice">
+                <span v-i18n>Next time you will get more luck!</span><br>
+                <span v-i18n>Also, take into account these small hints to win:</span>
+              </div>
+              <ul class="game_end_list" v-i18n>
+                <li>Concentrate more on Global parameters, not on Victory Points</li>
+                <li>Don't be greedy with card selection</li>
+                <li>Try to increase heat production, not Megacredits</li>
+                <li>Try starting with the Beginner corporation</li>
+              </ul>
+            </template>
           </div>
         </div>
       </div>
 
       <!-- Roguelike XP Summary -->
       <div v-if="game.roguelikeXPSummary" class="roguelike-xp-summary" style="background: rgba(244,164,96,0.15); border: 2px solid #f4a460; border-radius: 8px; padding: 20px; margin: 20px 0; color: white;">
+        <div
+          v-if="game.roguelikeProfileId"
+          style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(244,164,96,0.35);"
+        >
+          <div>
+            <div style="font-size: 12px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700;">Net XP Earned</div>
+            <div style="font-size: 28px; font-weight: 900; color: #f4a460; line-height: 1.1;">+{{ roguelikeXP?.total }} XP</div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <button
+              type="button"
+              style="padding: 10px 18px; border-radius: 8px; border: 1px solid #86efac; background: linear-gradient(90deg, #16a34a, #22c55e); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;"
+              @click="startNewRoguelikeRun"
+            >
+              ▶ Play Again{{ game.roguelikeBonuses?.protocolHeat ? ` (🔥 Heat ${game.roguelikeBonuses.protocolHeat})` : '' }}
+            </button>
+            <a
+              :href="backToProfileUrl"
+              style="display: inline-flex; align-items: center; padding: 10px 18px; border-radius: 8px; border: 1px solid #f4a460; background: rgba(244,164,96,0.22); color: #fff; font-size: 14px; font-weight: 800; text-decoration: none;"
+            >
+              🏠 Profile &amp; Upgrades
+            </a>
+          </div>
+        </div>
+
+        <div
+          v-if="game.roguelikeXPSummary.runStats.fullTerraformWin"
+          style="margin-bottom: 12px; padding: 10px 14px; border-radius: 8px; background: linear-gradient(90deg, rgba(251,191,36,0.28), rgba(74,222,128,0.22)); border: 1px solid #fbbf24; color: #fef08a; font-weight: 800; font-size: 16px;">
+          🌍 FULL TERRAFORM VICTORY! (+100 Base XP · +0.5× Win Multiplier)
+        </div>
         <h2 style="color: #f4a460; margin-bottom: 15px;">Run Summary</h2>
         <table style="width: 100%; margin-bottom: 15px; border-collapse: collapse;">
           <thead>
@@ -84,49 +118,52 @@
           </tbody>
         </table>
 
-        <div v-if="xpMultiplierGroups.length > 0" style="margin-bottom: 15px; padding-top: 12px; border-top: 1px solid #444;">
-          <div style="color: #f4a460; font-weight: bold; margin-bottom: 8px;">XP Multipliers</div>
-          <div style="color: #aaa; font-size: 13px; margin-bottom: 10px; line-height: 1.6;">
-            <span>{{ roguelikeXP?.baseXP }} base XP</span>
-            <template v-for="group in xpPreSubtotalGroups" :key="'pre-' + group.label">
-              <span> × </span>
-              <span style="color: #ddd;">{{ group.label }} (×{{ formatMultiplier(group.multiplier) }})</span>
-            </template>
-            <span> = <strong style="color: #fff;">{{ roguelikeXP?.subtotal }}</strong></span>
-            <template v-for="group in xpPostSubtotalGroups" :key="'post-' + group.label">
-              <span> × </span>
-              <span style="color: #ddd;">{{ group.label }} (×{{ formatMultiplier(group.multiplier) }})</span>
-            </template>
-            <span v-if="xpPostSubtotalGroups.length > 0"> = <strong style="color: #f4a460;">{{ roguelikeXP?.total }}</strong></span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <div
-              v-for="group in xpMultiplierGroups"
-              :key="group.label"
-              style="background: rgba(0,0,0,0.2); border-radius: 4px; padding: 8px 10px;">
-              <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px;">
-                <span style="color: #ddd;">{{ group.label }}</span>
-                <strong style="color: #f4a460;">×{{ formatMultiplier(group.multiplier) }}</strong>
-              </div>
-              <ul v-if="group.components.length > 0" style="margin: 6px 0 0 18px; padding: 0; color: #888; font-size: 12px;">
-                <li v-for="component in group.components" :key="component.label">
-                  {{ component.label }}:
-                  <span v-if="component.isBase">×{{ formatMultiplier(component.additiveValue) }}</span>
-                  <span v-else>+{{ formatAdditive(component.additiveValue) }}</span>
-                </li>
-              </ul>
+        <div v-if="xpMultiplierGroups.length > 0" style="margin-bottom: 12px; padding-top: 10px; border-top: 1px solid #444;">
+          <button
+            type="button"
+            style="width: 100%; display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.25); border: 1px solid rgba(244,164,96,0.3); border-radius: 6px; padding: 8px 12px; color: #f4a460; font-weight: 700; font-size: 13px; cursor: pointer;"
+            @click="showXpDetails = !showXpDetails"
+          >
+            <span>XP Multipliers ({{ roguelikeXP?.baseXP }} base → {{ roguelikeXP?.total }} net XP)</span>
+            <span>{{ showXpDetails ? 'Hide breakdown ▲' : 'Show breakdown ▾' }}</span>
+          </button>
+          <div v-if="showXpDetails" style="margin-top: 10px;">
+            <div style="color: #aaa; font-size: 13px; margin-bottom: 10px; line-height: 1.6;">
+              <span>{{ roguelikeXP?.baseXP }} base XP</span>
+              <template v-for="group in xpPreSubtotalGroups" :key="'pre-' + group.label">
+                <span> × </span>
+                <span style="color: #ddd;">{{ group.label }} (×{{ formatMultiplier(group.multiplier) }})</span>
+              </template>
+              <span> = <strong style="color: #fff;">{{ roguelikeXP?.subtotal }}</strong></span>
+              <template v-for="group in xpPostSubtotalGroups" :key="'post-' + group.label">
+                <span> × </span>
+                <span style="color: #ddd;">{{ group.label }} (×{{ formatMultiplier(group.multiplier) }})</span>
+              </template>
+              <span v-if="xpPostSubtotalGroups.length > 0"> = <strong style="color: #f4a460;">{{ roguelikeXP?.total }}</strong></span>
             </div>
-          </div>
-          <div style="color: #777; font-size: 11px; margin-top: 8px;">
-            Different multiplier groups multiply together; Ascension and Mission Debrief tiers compound multiplicatively.
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div
+                v-for="group in xpMultiplierGroups"
+                :key="group.label"
+                style="background: rgba(0,0,0,0.2); border-radius: 4px; padding: 8px 10px;">
+                <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 13px;">
+                  <span style="color: #ddd;">{{ group.label }}</span>
+                  <strong style="color: #f4a460;">×{{ formatMultiplier(group.multiplier) }}</strong>
+                </div>
+                <ul v-if="group.components.length > 0" style="margin: 6px 0 0 18px; padding: 0; color: #888; font-size: 12px;">
+                  <li v-for="component in group.components" :key="component.label">
+                    {{ component.label }}:
+                    <span v-if="component.isBase">×{{ formatMultiplier(component.additiveValue) }}</span>
+                    <span v-else>+{{ formatAdditive(component.additiveValue) }}</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div style="font-size: 24px; font-weight: bold; color: #f4a460; margin-bottom: 10px;">
-          Net XP: {{ roguelikeXP?.total }}
-        </div>
-        <div v-if="game.roguelikeXPSummary.cardsProgressed.length > 0" style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #444;">
-          <div style="color: #aaa; margin-bottom: 10px;">Cards progressed: {{ game.roguelikeXPSummary.cardsProgressed.length }}</div>
+        <div v-if="game.roguelikeXPSummary.cardsProgressed.length > 0" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #444; color: #aaa; font-size: 13px;">
+          Cards progressed: <strong>{{ game.roguelikeXPSummary.cardsProgressed.length }}</strong>
         </div>
       </div>
 
@@ -135,11 +172,11 @@
           <template v-if="game.roguelikeProfileId">
             <a :href="backToProfileUrl">
               <AppButton size="big" type="back" />
-              <span>Back to Profile</span>
+              <span>Profile &amp; Upgrades</span>
             </a>
             <a href="#" @click.prevent="startNewRoguelikeRun">
-              <AppButton size="big" type="back" />
-              <span v-i18n>Start New Game</span>
+              <AppButton size="big" type="submit" />
+              <span>Play Again</span>
             </a>
           </template>
           <template v-else>
@@ -155,7 +192,7 @@
           </template>
         </div>
       </div>
-      <div v-if="!isSoloGame || game.isSoloModeWin" class="game-end-winner-announcement">
+      <div v-if="!isSoloGame" class="game-end-winner-announcement">
         <span v-for="p in winners" :key="p.color"><span :class="'log-player ' + getEndGamePlayerRowColorClass(p.color)">{{ p.name }}</span></span> <span v-i18n>won!</span>
       </div>
       <div class="game_end_victory_points">
@@ -165,8 +202,8 @@
             <tr v-i18n>
               <th><div class="card-delegate"></div></th>
               <th><div class="tr"></div></th>
-              <th><div class="m-and-a tooltip tooltip-top" :data-tooltip="$t('Milestones points')">M</div></th>
-              <th><div class="m-and-a tooltip tooltip-top" :data-tooltip="$t('Awards points')">A</div></th>
+              <th v-if="!isSoloGame"><div class="m-and-a tooltip tooltip-top" :data-tooltip="$t('Milestones points')">M</div></th>
+              <th v-if="!isSoloGame"><div class="m-and-a tooltip tooltip-top" :data-tooltip="$t('Awards points')">A</div></th>
               <th><div class="table-forest-tile"></div></th>
               <th><div class="table-city-tile"></div></th>
               <th v-if="game.moon !== undefined"><div class="table-moon-road-tile"></div></th>
@@ -190,8 +227,8 @@
                 </div>
               </td>
               <td>{{ p.victoryPointsBreakdown.terraformRating }}</td>
-              <td>{{ p.victoryPointsBreakdown.milestones }}</td>
-              <td>{{ p.victoryPointsBreakdown.awards }}</td>
+              <td v-if="!isSoloGame">{{ p.victoryPointsBreakdown.milestones }}</td>
+              <td v-if="!isSoloGame">{{ p.victoryPointsBreakdown.awards }}</td>
               <td>{{ p.victoryPointsBreakdown.greenery }}</td>
               <td>{{ p.victoryPointsBreakdown.city }}</td>
               <td v-if="game.moon !== undefined">{{ p.victoryPointsBreakdown.moonRoads }}</td>
@@ -352,6 +389,7 @@ import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {MADetail} from '@/common/game/VictoryPointsBreakdown';
 import {AwardName} from '@/common/ma/AwardName';
 import {RunStats, XPMultiplierGroup, XPReward} from '@/common/roguelike/XPReward';
+import {roguelikeFetch} from '@/client/utils/firebaseAuth';
 
 export default defineComponent({
   name: 'GameEnd',
@@ -516,9 +554,10 @@ export default defineComponent({
       return constants;
     },
   },
-  data(): {tileView: TileView} {
+  data(): {tileView: TileView; showXpDetails: boolean} {
     return {
       tileView: 'show',
+      showXpDetails: false,
     };
   },
   components: {
@@ -603,11 +642,20 @@ export default defineComponent({
       if (!profileId) {
         return;
       }
+      const bonuses = this.game.roguelikeBonuses;
+      const protocols = bonuses?.activeProtocols ? [...bonuses.activeProtocols] : [];
+      const debugEvents = Boolean(bonuses?.debugEvents);
+      const debugMaxLuck = Boolean(bonuses?.debugMaxLuck);
       try {
-        const res = await fetch(paths.API_ROGUELIKE_START, {
+        const res = await roguelikeFetch(`/${paths.API_ROGUELIKE_START}`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({profileId}),
+          body: JSON.stringify({
+            profileId,
+            protocols,
+            debugEvents,
+            debugMaxLuck,
+          }),
         });
         if (res.ok) {
           const {url} = await res.json() as {url: string};

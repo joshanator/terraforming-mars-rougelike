@@ -2,13 +2,14 @@
   <div
     class="rl-card-upgrade"
     :class="{
-      'rl-card-upgrade--ready': !isBanned && availablePoints > 0,
-      'rl-card-upgrade--mastered': !isBanned && availablePoints === 0 && progress.mastered,
+      'rl-card-upgrade--ready': !isBanned && !disableFirst && availablePoints > 0,
+      'rl-card-upgrade--disable-first': !isBanned && disableFirst,
+      'rl-card-upgrade--mastered': !isBanned && !disableFirst && availablePoints === 0 && progress.mastered,
       'rl-card-upgrade--banned': isBanned,
     }"
   >
     <div class="rl-card-upgrade__art">
-      <Card :card="cardArt" />
+      <Card :card="cardArt" :roguelike-info="roguelikeCardInfo" />
     </div>
 
     <div class="rl-card-upgrade__details">
@@ -17,6 +18,20 @@
         Level {{ level }} | Played {{ progress.timesPlayed }}x
         <span> | {{ playsToNext }} play(s) to next level</span>
         <span v-if="progress.mastered" class="rl-card-upgrade__mastered">★ MASTERED</span>
+      </div>
+      <div class="rl-card-upgrade__flags">
+        <button
+          type="button"
+          class="rl-card-upgrade__disable-first-btn"
+          :class="{'rl-card-upgrade__disable-first-btn--on': disableFirst}"
+          title="Withhold upgrade points on this card until it reaches 2 pts, then auto-buy Ban Card. Persists across Ascensions."
+          @click="$emit('toggle-disable-first', !disableFirst)"
+        >
+          ⛔ Disable First{{ disableFirst ? ': ON' : '' }}
+        </button>
+      </div>
+      <div v-if="disableFirst && !isBanned" class="rl-card-upgrade__disable-first-note">
+        Holding points ({{ Math.min(availablePoints, 2) }}/2 pts) — will auto-ban at 2 pts. Persists across Ascensions.
       </div>
       <div v-if="banLabel" class="rl-card-upgrade__ban-label">
         {{ banLabel }}
@@ -39,14 +54,25 @@
               <span class="rl-card-upgrade__cost"> · {{ row.def.pointCost }}pt</span>
               <span class="rl-card-upgrade__desc" :title="row.def.description"> · {{ row.def.description }}</span>
             </div>
-            <button
-              type="button"
-              class="rl-card-upgrade__buy"
-              :disabled="!row.canBuy"
-              @click="$emit('buy', row.def.id)"
-            >
-              {{ row.isMaxed ? 'Maxed' : 'Buy' }}
-            </button>
+            <div class="rl-card-upgrade__actions">
+              <button
+                v-if="row.canBuyMax"
+                type="button"
+                class="rl-card-upgrade__max"
+                :title="'Spend all available points on ' + row.def.name + ' only'"
+                @click="$emit('buy-max', row.def.id)"
+              >
+                Max
+              </button>
+              <button
+                type="button"
+                class="rl-card-upgrade__buy"
+                :disabled="!row.canBuy"
+                @click="$emit('buy', row.def.id)"
+              >
+                {{ row.isMaxed ? 'Maxed' : 'Buy' }}
+              </button>
+            </div>
           </div>
           <div v-if="row.lockReason" class="rl-card-upgrade__lock">
             {{ row.lockReason }}
@@ -71,9 +97,12 @@ import {defineComponent, PropType} from 'vue';
 import Card from '@/client/components/card/Card.vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
+import {RoguelikeCardInfoModel} from '@/common/models/GameModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardProgress, calculateCardLevel, playsToNextLevel} from '@/common/roguelike/CardProgress';
 import {
+  AUTO_UPGRADE_STRATEGIES,
+  AutoUpgradeStrategy,
   canPurchaseCardUpgrade,
   getAvailablePoints,
   getCardUpgradeMaxRank,
@@ -87,6 +116,7 @@ interface UpgradeRow {
   maxRank: number;
   isMaxed: boolean;
   canBuy: boolean;
+  canBuyMax: boolean;
   lockReason: string;
 }
 
@@ -118,8 +148,12 @@ export default defineComponent({
       type: String,
       default: '',
     },
+    disableFirst: {
+      type: Boolean,
+      default: false,
+    },
   },
-  emits: ['buy', 'skip'],
+  emits: ['buy', 'buy-max', 'skip', 'toggle-disable-first'],
   computed: {
     cardInfo() {
       return getCard(this.cardName as CardName);
@@ -133,6 +167,17 @@ export default defineComponent({
     cardArt(): {name: CardName} {
       return {name: this.cardName as CardName};
     },
+    roguelikeCardInfo(): RoguelikeCardInfoModel {
+      return {
+        level: this.level,
+        timesPlayed: this.progress.timesPlayed || 0,
+        mastered: Boolean(this.progress.mastered),
+        freeDeckPurchase: Boolean(this.progress.freeDeckPurchase),
+        costReduction: this.progress.costReduction || 0,
+        startingMegaCreditsBonus: this.progress.startingMegaCreditsBonus || 0,
+        deckPositionBonus: this.progress.deckPositionBonus || 0,
+      };
+    },
     level(): number {
       return calculateCardLevel(this.progress.timesPlayed || 0);
     },
@@ -145,17 +190,24 @@ export default defineComponent({
     upgradeRows(): ReadonlyArray<UpgradeRow> {
       const defs = getCardUpgradesForType(this.cardType);
       const upgrades = this.progress.upgrades ?? {};
+      const pts = this.availablePoints;
       return defs.map((def) => {
         const ranks = upgrades[def.id] ?? 0;
         const maxRank = getCardUpgradeMaxRank(def, this.cardCost);
         const isMaxed = ranks >= maxRank;
         const check = canPurchaseCardUpgrade(this.progress, def.id, this.cardType, this.cardCost);
+        const remainingRanks = Math.max(0, maxRank - ranks);
+        const affordableRanks = def.pointCost > 0 ? Math.floor(pts / def.pointCost) : 0;
+        const canBuyMax = check.ok &&
+          AUTO_UPGRADE_STRATEGIES.includes(def.id as AutoUpgradeStrategy) &&
+          Math.min(remainingRanks, affordableRanks) >= 2;
         return {
           def,
           ranks,
           maxRank,
           isMaxed,
           canBuy: check.ok,
+          canBuyMax,
           lockReason: isMaxed || check.ok ? '' : (check.reason ?? 'Locked'),
         };
       });
@@ -183,9 +235,53 @@ export default defineComponent({
   border-left-color: #f4a460;
 }
 
+.rl-card-upgrade--disable-first {
+  border-left-color: #f87171;
+}
+
 .rl-card-upgrade--banned {
   border-left-color: #a44;
   opacity: 0.85;
+}
+
+.rl-card-upgrade__flags {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rl-card-upgrade__disable-first-btn {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+  color: #fca5a5;
+  cursor: pointer;
+}
+
+.rl-card-upgrade__disable-first-btn:hover {
+  background: rgba(248, 113, 113, 0.18);
+}
+
+.rl-card-upgrade__disable-first-btn--on {
+  border-color: #f87171;
+  background: rgba(220, 38, 38, 0.32);
+  color: #fee2e2;
+  font-weight: 700;
+}
+
+.rl-card-upgrade__disable-first-note {
+  margin-top: 5px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(248, 113, 113, 0.12);
+  border-left: 3px solid #f87171;
+  color: #fecaca;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .rl-card-upgrade__art {
@@ -265,6 +361,29 @@ export default defineComponent({
 .rl-card-upgrade__cost,
 .rl-card-upgrade__desc {
   color: #666;
+}
+
+.rl-card-upgrade__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rl-card-upgrade__max {
+  padding: 3px 8px;
+  background: rgba(56, 189, 248, 0.22);
+  color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.rl-card-upgrade__max:hover {
+  background: rgba(56, 189, 248, 0.38);
+  color: #fff;
 }
 
 .rl-card-upgrade__buy {

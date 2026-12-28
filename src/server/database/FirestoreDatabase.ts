@@ -16,6 +16,15 @@ function formatSaveId(saveId: number): string {
   return saveId.toString().padStart(8, '0');
 }
 
+interface PendingGameSave {
+  gameId: GameId;
+  saveId: number;
+  players: number;
+  participantIds: Array<ParticipantId>;
+  gameJson: string;
+  writeHistory: boolean;
+}
+
 /**
  * Firestore-backed IDatabase implementation so active games and sessions persist
  * cleanly across Cloud Run scale-to-zero cold starts and multi-device resumes.
@@ -23,6 +32,8 @@ function formatSaveId(saveId: number): string {
 export class FirestoreDatabase implements IDatabase {
   private readonly db: Firestore;
   private readonly databaseId: string;
+  private readonly saveQueues: Map<GameId, Promise<void>> = new Map();
+  private readonly latestCoalescedSaves: Map<GameId, PendingGameSave> = new Map();
 
   constructor(options?: {projectId?: string; databaseId?: string; firestore?: Firestore}) {
     const databaseId = options?.databaseId ?? process.env.FIRESTORE_DATABASE_ID ?? '(default)';
@@ -30,6 +41,7 @@ export class FirestoreDatabase implements IDatabase {
     this.db = options?.firestore ?? new Firestore({
       projectId: options?.projectId ?? process.env.GOOGLE_CLOUD_PROJECT ?? process.env.FIREBASE_PROJECT_ID,
       databaseId,
+      preferRest: true,
     });
   }
 
@@ -42,32 +54,81 @@ export class FirestoreDatabase implements IDatabase {
   public async saveGame(game: IGame): Promise<void> {
     const serialized = game.serialize();
     const saveId = serialized.lastSaveId;
+    game.lastSaveId++;
     const gameJson = JSON.stringify(serialized);
     const participantIds: Array<ParticipantId> = serialized.players.map(toID);
     if (serialized.spectatorId) {
       participantIds.push(serialized.spectatorId);
     }
-
-    const gameRef = this.db.collection(GAMES_COLLECTION).doc(serialized.id);
-    const historyRef = gameRef.collection(HISTORY_SUBCOLLECTION).doc(formatSaveId(saveId));
-
-    const batch = this.db.batch();
-    batch.set(gameRef, {
+    const writeHistory = Boolean(game.gameOptions.undoOption);
+    const payload: PendingGameSave = {
       gameId: serialized.id,
-      lastSaveId: saveId,
+      saveId,
       players: serialized.players.length,
       participantIds,
+      gameJson,
+      writeHistory,
+    };
+
+    if (!writeHistory) {
+      // Coalesce rapid consecutive saves when undo history is disabled so bursts of
+      // player clicks never stack concurrent full-game Firestore REST uploads.
+      this.latestCoalescedSaves.set(payload.gameId, payload);
+      return this.enqueueSave(payload.gameId, async () => {
+        const latest = this.latestCoalescedSaves.get(payload.gameId);
+        if (!latest) {
+          return;
+        }
+        this.latestCoalescedSaves.delete(payload.gameId);
+        await this.commitGameSave(latest);
+      });
+    }
+
+    return this.enqueueSave(payload.gameId, () => this.commitGameSave(payload));
+  }
+
+  private enqueueSave(gameId: GameId, op: () => Promise<void>): Promise<void> {
+    const prev = this.saveQueues.get(gameId) ?? Promise.resolve();
+    const next = prev
+      .then(op)
+      .catch((err) => {
+        console.error(`FirestoreDatabase saveGame failed for ${gameId}:`, err);
+      });
+    this.saveQueues.set(gameId, next);
+    void next.finally(() => {
+      if (this.saveQueues.get(gameId) === next) {
+        this.saveQueues.delete(gameId);
+      }
+    });
+    return next;
+  }
+
+  private async commitGameSave(payload: PendingGameSave): Promise<void> {
+    const gameRef = this.db.collection(GAMES_COLLECTION).doc(payload.gameId);
+    const gameDoc = {
+      gameId: payload.gameId,
+      lastSaveId: payload.saveId,
+      players: payload.players,
+      participantIds: payload.participantIds,
       finished: false,
       updatedAt: Date.now(),
-      gameJson,
-    }, {merge: true});
+      gameJson: payload.gameJson,
+    };
+
+    if (!payload.writeHistory) {
+      await gameRef.set(gameDoc, {merge: true});
+      return;
+    }
+
+    const historyRef = gameRef.collection(HISTORY_SUBCOLLECTION).doc(formatSaveId(payload.saveId));
+    const batch = this.db.batch();
+    batch.set(gameRef, gameDoc, {merge: true});
     batch.set(historyRef, {
-      saveId,
-      gameJson,
+      saveId: payload.saveId,
+      gameJson: payload.gameJson,
       savedAt: Date.now(),
     });
     await batch.commit();
-    game.lastSaveId++;
   }
 
   public async getGame(gameId: GameId): Promise<SerializedGame> {

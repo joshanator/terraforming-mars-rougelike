@@ -31,8 +31,17 @@ import {RoguelikeBonusesModel, RoguelikeCardInfoModel} from '../../common/models
 import {getRoguelikeSettings, getMasteredCards, getRoguelikeLastGeneration} from '../roguelike/RoguelikeGameSetup';
 import {ProfileManager} from '../roguelike/ProfileManager';
 import {getRunRelic} from '../../common/roguelike/RunRelics';
+import {computeProtocolEffects} from '../../common/roguelike/RunProtocols';
 import {ROGUELIKE_WIN_TR} from '../../common/roguelike/constants';
-import {getLiveContractProgress} from '../roguelike/RunModifiers';
+import {computeEffectiveEventChance, computeEffectiveEventRewardMultiplier} from '../../common/roguelike/RunEvents';
+import {
+  getLiveContractProgress,
+  getPlayerContractChoices,
+  getPlayerContractSlots,
+  getPlayerSupplyDropCount,
+  getPlayerTotalLuck,
+} from '../roguelike/RunModifiers';
+import {getAutoActEligibleCards} from '../roguelike/AutoActionCards';
 import {escapeVelocityPenalty} from '../game/calculateVictoryPoints';
 import {providerId} from '@/server/server/auth/AuthUser';
 
@@ -113,6 +122,48 @@ export class Server {
     };
   }
 
+  private static collectRelevantCardNames(game: IGame): Set<string> {
+    const names = new Set<string>();
+    const addCards = (cards: Iterable<{name: string}> | undefined): void => {
+      if (!cards) {
+        return;
+      }
+      for (const c of cards) {
+        names.add(c.name);
+      }
+    };
+    const addInputCards = (input: unknown): void => {
+      if (!input || typeof input !== 'object') {
+        return;
+      }
+      const obj = input as {cards?: ReadonlyArray<{name: string}>; options?: ReadonlyArray<unknown>};
+      if (Array.isArray(obj.cards)) {
+        addCards(obj.cards);
+      }
+      if (Array.isArray(obj.options)) {
+        for (const opt of obj.options) {
+          addInputCards(opt);
+        }
+      }
+    };
+    for (const player of game.players) {
+      addCards(player.cardsInHand);
+      addCards(player.tableau);
+      addCards(player.dealtCorporationCards);
+      addCards(player.dealtPreludeCards);
+      addCards(player.dealtProjectCards);
+      addCards(player.dealtCeoCards);
+      addCards(player.draftedCards);
+      addCards(player.draftHand);
+      if (player.pickedCorporationCard) {
+        names.add(player.pickedCorporationCard.name);
+      }
+      addInputCards(player.getWaitingFor());
+    }
+    addCards(game.projectDeck.discardPile);
+    return names;
+  }
+
   private static getRoguelikeCardInfo(game: IGame): Record<string, RoguelikeCardInfoModel> | undefined {
     const profileId = game.gameOptions.roguelikeProfileId;
     if (!profileId) {
@@ -122,8 +173,12 @@ export class Server {
     if (!profile) {
       return undefined;
     }
+    const relevantCards = this.collectRelevantCardNames(game);
     const result: Record<string, RoguelikeCardInfoModel> = {};
     for (const entry of profile.cardProgress) {
+      if (!relevantCards.has(entry.cardName)) {
+        continue;
+      }
       const p = entry.progress;
       if (
         p.level === 0 &&
@@ -154,15 +209,17 @@ export class Server {
     if (!profileId) {
       return undefined;
     }
-    const settings = getRoguelikeSettings(profileId);
+    const player = game.players[0];
+    const activeProtocols = game.gameOptions.roguelikeProtocols ?? player?.roguelikeData?.activeProtocols;
+    const settings = getRoguelikeSettings(profileId, activeProtocols);
     if (!settings) {
       return undefined;
     }
-    const player = game.players[0];
+    const protocolEffects = computeProtocolEffects(activeProtocols);
     const chosenRelics = (player?.roguelikeData?.chosenRelics ?? [])
       .map((id) => getRunRelic(id))
       .filter((r): r is NonNullable<typeof r> => r !== undefined)
-      .map((r) => ({id: r.id, name: r.name, description: r.description}));
+      .map((r) => ({id: r.id, name: r.name, description: r.description, rarity: r.rarity}));
     const contracts = player ? getLiveContractProgress(game, player) : [];
 
     return {
@@ -177,7 +234,7 @@ export class Server {
       startingPlantsBonus: settings.upgradeBonuses.startingPlantsBonus,
       startingEnergyBonus: settings.upgradeBonuses.startingEnergyBonus,
       startingHeatBonus: settings.upgradeBonuses.startingHeatBonus,
-      productionMegacreditsBonus: settings.upgradeBonuses.productionMegacreditsBonus,
+      productionMegacreditsBonus: settings.upgradeBonuses.productionMegacreditsBonus + settings.ascension.effects.productionMCBonus,
       productionSteelBonus: settings.upgradeBonuses.productionSteelBonus,
       productionTitaniumBonus: settings.upgradeBonuses.productionTitaniumBonus,
       productionPlantsBonus: settings.upgradeBonuses.productionPlantsBonus,
@@ -186,17 +243,49 @@ export class Server {
       netCardDrawBonus: settings.netCardDrawBonus,
       preludeSlots: settings.preludeSlots,
       corporationChoices: settings.corporationChoices,
-      cardCostIncrease: settings.cardCostIncrease,
+      cardCostIncrease: player?.roguelikeData?.cardCostIncrease ?? settings.cardCostIncrease,
       totalGenerations: getRoguelikeLastGeneration(game.gameOptions),
       xpMultiplier: settings.ascension.xpMultiplier *
         settings.ascension.highestAscensionRecordXPMultiplier *
-        settings.upgradeBonuses.xpMultiplier,
+        settings.upgradeBonuses.xpMultiplier *
+        protocolEffects.xpMultiplier,
       startingUpgradePoints: settings.startingUpgradePoints,
       masteredCount: getMasteredCards(profileId).size,
       winTRTarget: ROGUELIKE_WIN_TR,
       chosenRelics: chosenRelics.length > 0 ? chosenRelics : undefined,
       contracts: contracts.length > 0 ? contracts : undefined,
       seed: player?.roguelikeData?.seed,
+      pendingEvent: player?.roguelikeData?.pendingEvent,
+      pendingRelicDraft: player?.roguelikeData?.pendingRelicDraft,
+      pendingContractDraft: player?.roguelikeData?.pendingContractDraft,
+      pendingDilemma: player?.roguelikeData?.pendingDilemma,
+      eventChance: computeEffectiveEventChance(
+        settings.upgradeBonuses.eventChanceBonus + protocolEffects.eventChanceBonus,
+        settings.ascension.effects.eventChanceBonus,
+        Boolean(player?.roguelikeData?.debugEvents),
+        player ? getPlayerTotalLuck(game, player) : 0,
+      ),
+      eventRewardMultiplier: computeEffectiveEventRewardMultiplier(
+        settings.upgradeBonuses.eventRewardBonus + protocolEffects.eventRewardBonus,
+        settings.ascension.effects.eventRewardBonus,
+      ),
+      completedEventsCount: player?.roguelikeData?.completedEvents?.length ?? 0,
+      debugMode: Boolean(ProfileManager.getInstance().getProfile(profileId)?.debugMode),
+      debugEvents: Boolean(player?.roguelikeData?.debugEvents),
+      debugMaxLuck: Boolean(player?.roguelikeData?.debugMaxLuck),
+      totalLuck: player ? getPlayerTotalLuck(game, player) : 0,
+      supplyDropsPerRun: getPlayerSupplyDropCount(game),
+      contractSlotsPerRun: getPlayerContractSlots(game),
+      contractChoicesPerPick: getPlayerContractChoices(game),
+      autoActionEligibleCards: player ? getAutoActEligibleCards(player) : undefined,
+      autoActionCards: player?.roguelikeData?.autoActionCards,
+      activeProtocols: protocolEffects.activeProtocols.length > 0 ? protocolEffects.activeProtocols : undefined,
+      protocolHeat: protocolEffects.totalHeat > 0 ? protocolEffects.totalHeat : undefined,
+      cardEditions: player?.roguelikeData?.cardEditions,
+      cardSellValueBonus: player?.roguelikeData?.cardSellValueBonus,
+      blackMarketUnlocked: settings.upgradeBonuses.blackMarketUnlocked,
+      blackMarket: player?.roguelikeData?.blackMarket,
+      seenTutorials: ProfileManager.getInstance().getProfile(profileId)?.seenTutorials ?? [],
     };
   }
 

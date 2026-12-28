@@ -16,6 +16,9 @@ import {
 } from '../roguelike/RoguelikeGameSetup';
 import {StrongRandom} from '../../common/utils/Random';
 import {authorizeProfileAccess} from './ApiRoguelike';
+import {sanitizeProtocolIds} from '../../common/roguelike/RunProtocols';
+import {computeAscensionEffects} from '../../common/roguelike/AscensionTree';
+import {computeAchievementTreeEffects} from '../../common/roguelike/Achievements';
 
 const MAX_SEED_LENGTH = 48;
 
@@ -25,9 +28,9 @@ export class ApiRoguelikeStart extends Handler {
   public override async post(req: Request, res: Response, ctx: Context): Promise<void> {
     try {
       const rawBody = await readBody(req);
-      let parsed: {profileId?: unknown; seed?: unknown};
+      let parsed: {profileId?: unknown; seed?: unknown; debugEvents?: unknown; debugMaxLuck?: unknown; protocols?: unknown};
       try {
-        parsed = JSON.parse(rawBody) as {profileId?: unknown; seed?: unknown};
+        parsed = JSON.parse(rawBody) as {profileId?: unknown; seed?: unknown; debugEvents?: unknown; debugMaxLuck?: unknown; protocols?: unknown};
       } catch {
         responses.badRequest(req, res, 'Invalid JSON body');
         return;
@@ -41,11 +44,27 @@ export class ApiRoguelikeStart extends Handler {
 
       const rawSeed = typeof parsed.seed === 'string' ? parsed.seed.trim().slice(0, MAX_SEED_LENGTH) : '';
       const seed = rawSeed.length > 0 ? rawSeed : undefined;
+      const requestedDebugEvents = parsed.debugEvents === true;
+      const requestedDebugMaxLuck = parsed.debugMaxLuck === true;
+      const requestedProtocols = sanitizeProtocolIds(parsed.protocols);
 
       const profile = await authorizeProfileAccess(req, res, profileId);
       if (!profile) {
         return;
       }
+
+      const debugAllowed = profile.debugMode === true;
+      const debugEvents = debugAllowed && requestedDebugEvents;
+      const debugMaxLuck = debugAllowed && requestedDebugMaxLuck;
+
+      const unlockedSet = new Set(profile.discoveredProtocols ?? []);
+      const ascEffects = computeAscensionEffects(profile.ascensionTree?.unlockedNodes ?? []);
+      const achEffects = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
+      const protocols = debugEvents ?
+        requestedProtocols :
+        (ascEffects.missionProtocolsUnlocked ?
+          requestedProtocols.filter((id) => unlockedSet.has(id)).slice(0, achEffects.maxActiveProtocols) :
+          []);
 
       const gameId = safeCast(generateRandomId('g'), isGameId);
       const spectatorId = safeCast(generateRandomId('s'), isSpectatorId);
@@ -62,15 +81,26 @@ export class ApiRoguelikeStart extends Handler {
       const rng = seed ? createDeterministicRoguelikeRng(seed) : StrongRandom.newInstance();
       const boardName = pickRandomRoguelikeBoard(rng);
 
-      const gameOptions = buildRoguelikeGameOptions(profileId, boardName);
+      const gameOptions = buildRoguelikeGameOptions(profileId, boardName, protocols);
       if (!gameOptions) {
         responses.badRequest(req, res, 'Profile not found');
         return;
       }
 
       const game = Game.newInstance(gameId, [player], player.id, spectatorId, gameOptions, rng);
-      if (seed && player.roguelikeData) {
-        player.roguelikeData.seed = seed;
+      if (player.roguelikeData) {
+        if (seed) {
+          player.roguelikeData.seed = seed;
+        }
+        if (debugEvents) {
+          player.roguelikeData.debugEvents = true;
+        }
+        if (debugMaxLuck) {
+          player.roguelikeData.debugMaxLuck = true;
+        }
+        if (protocols.length > 0) {
+          player.roguelikeData.activeProtocols = protocols;
+        }
       }
       ctx.gameLoader.add(game);
       ProfileManager.getInstance().setActiveRun(profileId, {
@@ -78,12 +108,14 @@ export class ApiRoguelikeStart extends Handler {
         playerId: player.id,
         startedAt: Date.now(),
       });
+      await ProfileManager.getInstance().flush();
 
       responses.writeJson(res, {
         id: game.id,
         playerId: player.id,
         url: `/player?id=${player.id}`,
         seed,
+        protocols,
       });
     } catch (error) {
       responses.internalServerError(req, res, error);

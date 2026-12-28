@@ -16,8 +16,8 @@ export interface IStandardProjectCard extends ICard {
   canPayWith(player: IPlayer): StandardProjectCanPayWith;
   /** Base cost minus any applicable discounts. */
   getAdjustedCost(player: IPlayer): number;
-  /** Deducts the payment and carries out the standard project's effect. */
-  payAndExecute(player: IPlayer, payment: Payment): void;
+  /** Deducts the payment and carries out the standard project's effect (optionally multiple times). */
+  payAndExecute(player: IPlayer, payment: Payment, count?: number): void;
 }
 
 export function isIStandardProjectCard(card: ICard): card is IStandardProjectCard {
