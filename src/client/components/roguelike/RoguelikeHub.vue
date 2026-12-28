@@ -32,6 +32,13 @@
             </a>
           </template>
         </div>
+        <button
+          type="button"
+          class="rl-hub__guide-btn"
+          @click="showGuide = true"
+        >
+          📖 How to Play
+        </button>
         <a class="rl-hub__classic-link" href="/new-game">Classic TM →</a>
       </div>
     </div>
@@ -48,9 +55,33 @@
           Cloud-synced roguelike profiles for {{ authUser.displayName || authUser.email }}
         </template>
         <template v-else>
-          Solo roguelike with persistent progression — sign in with Google to sync across devices
+          Solo roguelike with persistent progression — guest profiles stay private to your browser, or sign in with Google to sync across devices
         </template>
       </p>
+
+      <div class="rl-hub__quickstart">
+        <div class="rl-hub__quickstart-step">
+          <span class="rl-hub__quickstart-num">1</span>
+          <div>
+            <strong>Short Expeditions (8+ Gens)</strong>
+            <div class="rl-hub__quickstart-desc">Hit the TR target or fully terraform Mars for a Bonus XP Victory. Early runs are tough by design!</div>
+          </div>
+        </div>
+        <div class="rl-hub__quickstart-step">
+          <span class="rl-hub__quickstart-num">2</span>
+          <div>
+            <strong>Relics, Contracts &amp; Events</strong>
+            <div class="rl-hub__quickstart-desc">Draft relics, complete contracts for mid-run payouts, play 4 arcade minigames, and shop the Black Market.</div>
+          </div>
+        </div>
+        <div class="rl-hub__quickstart-step">
+          <span class="rl-hub__quickstart-num">3</span>
+          <div>
+            <strong>Level Cards, Upgrade &amp; Ascend</strong>
+            <div class="rl-hub__quickstart-desc">Playing cards levels them permanently. Spend Upgrade Points, unlock Achievements, and Ascend for expansions &amp; Mythic cards.</div>
+          </div>
+        </div>
+      </div>
 
       <div class="rl-hub__create-row">
         <input
@@ -277,6 +308,11 @@
       @dismissed="onHubTutorialDismissed"
       @dismissed-all="onHubTutorialDismissedAll"
     />
+
+    <RoguelikeGuideModal
+      v-if="showGuide"
+      @close="showGuide = false"
+    />
   </div>
 </template>
 
@@ -290,6 +326,7 @@ import RoguelikeAscensionTab from '@/client/components/roguelike/RoguelikeAscens
 import RoguelikeUnlocksTab from '@/client/components/roguelike/RoguelikeUnlocksTab.vue';
 import RoguelikeStatsTab from '@/client/components/roguelike/RoguelikeStatsTab.vue';
 import MechanicTutorialModal from '@/client/components/roguelike/MechanicTutorialModal.vue';
+import RoguelikeGuideModal from '@/client/components/roguelike/RoguelikeGuideModal.vue';
 import {ALL_MECHANIC_TUTORIAL_IDS, MechanicTutorialId} from '@/common/roguelike/MechanicTutorials';
 import {paths} from '@/common/app/paths';
 import {CardName} from '@/common/cards/CardName';
@@ -407,10 +444,12 @@ export default defineComponent({
     RoguelikeStatsTab,
     RoguelikeAchievementsTab,
     MechanicTutorialModal,
+    RoguelikeGuideModal,
   },
   data() {
     return {
       profiles: [] as ProfileSummary[],
+      showGuide: false,
       newProfileName: '',
       newProfileSkipTutorials: false,
       newProfileSpeed: 1 as ProgressionSpeed,
@@ -1418,6 +1457,61 @@ export default defineComponent({
 .rl-hub__resume-link {
   text-decoration: none;
   display: inline-block;
+}
+
+.rl-hub__guide-btn {
+  background: rgba(245, 197, 66, 0.14);
+  border: 1px solid rgba(245, 197, 66, 0.45);
+  color: #fde68a;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rl-hub__guide-btn:hover {
+  background: rgba(245, 197, 66, 0.24);
+}
+
+.rl-hub__quickstart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 0 0 18px;
+}
+
+.rl-hub__quickstart-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  line-height: 1.45;
+  color: #e2e8f0;
+}
+
+.rl-hub__quickstart-num {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, 0.2);
+  border: 1px solid #f5c542;
+  color: #fde68a;
+  font-weight: 800;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rl-hub__quickstart-desc {
+  margin-top: 2px;
+  color: #94a3b8;
 }
 
 @media (max-width: 640px) {

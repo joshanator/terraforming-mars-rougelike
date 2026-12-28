@@ -471,9 +471,20 @@ export class ProfileManager {
   }
 
   /** Attach an unclaimed guest profile to a signed-in user's UID */
-  public claimProfile(profileId: string, ownerUid: string): RoguelikeProfile | undefined {
+  public claimProfile(
+    profileId: string,
+    ownerUid: string,
+    allowedPreviousOwnerUid?: string,
+  ): RoguelikeProfile | undefined {
     const profile = this.profiles.get(profileId);
-    if (!profile || (profile.ownerUid && profile.ownerUid !== ownerUid)) {
+    if (!profile) {
+      return undefined;
+    }
+    const canTransfer =
+      !profile.ownerUid ||
+      profile.ownerUid === ownerUid ||
+      (allowedPreviousOwnerUid !== undefined && profile.ownerUid === allowedPreviousOwnerUid);
+    if (!canTransfer) {
       return undefined;
     }
     profile.ownerUid = ownerUid;

@@ -40,6 +40,14 @@
       >
         📊 Bonuses {{ showStartingBonuses ? '▲' : '▾' }}
       </button>
+      <button
+        type="button"
+        @click="showGuide = true"
+        title="Open the Roguelike Field Guide (mechanics, editions, auto-actions, bulk standard projects, achievements)"
+        style="padding: 3px 8px; font-size: 11px; font-weight: 700; background: rgba(245,197,66,0.14); color: #fde68a; border: 1px solid rgba(245,197,66,0.45); border-radius: 4px; cursor: pointer;"
+      >
+        📖 Guide
+      </button>
 
       <div v-if="game.phase !== 'end'" style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
         <button
@@ -451,6 +459,7 @@
     </div>
     <PurgeWarning :expectedPurgeTimeMs="game.expectedPurgeTimeMs" />
     <KeyboardShortcuts v-show="keyboardShortcutOpened" @close="keyboardShortcutOpened = false" />
+    <RoguelikeGuideModal v-if="showGuide" @close="showGuide = false" />
   </div>
 </template>
 
@@ -499,6 +508,7 @@ import ContractDraftModal from '@/client/components/roguelike/ContractDraftModal
 import BlackMarketModal from '@/client/components/roguelike/BlackMarketModal.vue';
 import DilemmaModal from '@/client/components/roguelike/DilemmaModal.vue';
 import MechanicTutorialModal from '@/client/components/roguelike/MechanicTutorialModal.vue';
+import RoguelikeGuideModal from '@/client/components/roguelike/RoguelikeGuideModal.vue';
 import {ALL_MECHANIC_TUTORIAL_IDS, MechanicTutorialId} from '@/common/roguelike/MechanicTutorials';
 
 type PlayerHomeModel = {
@@ -510,12 +520,13 @@ type PlayerHomeModel = {
   handSortOrder: SortOrder | undefined;
   showBlackMarket: boolean;
   showStartingBonuses: boolean;
+  showGuide: boolean;
   localDismissedTutorials: MechanicTutorialId[];
 }
 
 type ToggleableCardType = 'HAND' | 'ACTIVE' | 'AUTOMATED' | 'EVENT';
 
-const typeToDataModel: Record<ToggleableCardType, {key: Exclude<keyof PlayerHomeModel, 'handSortOrder' | 'showBlackMarket' | 'showStartingBonuses' | 'localDismissedTutorials'>, preference: keyof Preferences}> = {
+const typeToDataModel: Record<ToggleableCardType, {key: Exclude<keyof PlayerHomeModel, 'handSortOrder' | 'showBlackMarket' | 'showStartingBonuses' | 'showGuide' | 'localDismissedTutorials'>, preference: keyof Preferences}> = {
   HAND: {key: 'showHand', preference: 'hide_hand'},
   ACTIVE: {key: 'showActiveCards', preference: 'hide_active_cards'},
   AUTOMATED: {key: 'showAutomatedCards', preference: 'hide_automated_cards'},
@@ -535,6 +546,7 @@ export default defineComponent({
       handSortOrder: undefined,
       showBlackMarket: false,
       showStartingBonuses: false,
+      showGuide: false,
       localDismissedTutorials: [],
     };
   },
@@ -695,6 +707,7 @@ export default defineComponent({
     BlackMarketModal,
     DilemmaModal,
     MechanicTutorialModal,
+    RoguelikeGuideModal,
   },
   methods: {
     isPlayerActing(playerView: PlayerViewModel) : boolean {

@@ -8,12 +8,15 @@ export const MechanicTutorialId = {
   CONTRACTS: 'contracts',
   RELICS: 'relics',
   RANDOM_EVENT: 'random_event',
+  DILEMMAS: 'dilemmas',
   BLACK_MARKET: 'black_market',
   CARD_EDITIONS: 'card_editions',
   AUTO_ACTIONS: 'auto_actions',
+  MULTI_STANDARD_PROJECTS: 'multi_standard_projects',
   MISSION_PROTOCOLS: 'mission_protocols',
   CARD_UPGRADES: 'card_upgrades',
   ASCENSION: 'ascension',
+  ACHIEVEMENTS: 'achievements',
 } as const;
 export type MechanicTutorialId = typeof MechanicTutorialId[keyof typeof MechanicTutorialId];
 
@@ -22,12 +25,15 @@ export const ALL_MECHANIC_TUTORIAL_IDS: ReadonlyArray<MechanicTutorialId> = [
   MechanicTutorialId.CONTRACTS,
   MechanicTutorialId.RELICS,
   MechanicTutorialId.RANDOM_EVENT,
+  MechanicTutorialId.DILEMMAS,
   MechanicTutorialId.BLACK_MARKET,
   MechanicTutorialId.CARD_EDITIONS,
   MechanicTutorialId.AUTO_ACTIONS,
+  MechanicTutorialId.MULTI_STANDARD_PROJECTS,
   MechanicTutorialId.MISSION_PROTOCOLS,
   MechanicTutorialId.CARD_UPGRADES,
   MechanicTutorialId.ASCENSION,
+  MechanicTutorialId.ACHIEVEMENTS,
 ];
 
 export interface MechanicTutorialDef {
@@ -38,6 +44,7 @@ export interface MechanicTutorialDef {
   subtitle: string;
   bullets: ReadonlyArray<string>;
   tip: string;
+  category: 'core' | 'in_run' | 'meta';
 }
 
 export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef> = {
@@ -48,24 +55,26 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     title: 'Welcome to Roguelike Mars',
     subtitle: 'Your first expedition is underway — every run makes your profile permanently stronger.',
     bullets: [
-      'Win by reaching the TR target shown in the top bar before the final generation — or fully terraform Mars for a Bonus XP Victory!',
-      'Every card played, tile placed, and global step earns XP for your profile and levels up the cards you play.',
+      'Start at 8 Generations (expandable via upgrades & ascensions). Win by reaching the TR target shown in the top bar — or fully terraform Mars (Max Temp, O2, and Oceans) for a Bonus XP Victory!',
+      'Every card played, tile placed, and global step earns Profile XP and levels up the specific cards you played.',
       'Between runs, spend Upgrade Points on your Upgrade Tree and Card Upgrades to push further each attempt.',
     ],
     tip: 'Early runs are meant to be tough! Focus on playing lots of cards and raising TR to bank XP quickly.',
+    category: 'core',
   },
   contracts: {
     id: 'contracts',
     icon: '📜',
     badge: 'NEW MECHANIC · CONTRACTS',
     title: 'Mission Contracts',
-    subtitle: 'Optional run objectives that pay out huge bonus XP when completed.',
+    subtitle: 'Optional run objectives that pay out instant mid-run rewards AND bonus end-of-run XP.',
     bullets: [
-      'Pick a contract that fits your opening hand or corporation strategy.',
-      'Higher Luck rolls rarer contracts (Rare, Epic, Legendary, Mythic) with much bigger XP payouts.',
-      'Track live progress on the contract cards pinned right below the top roguelike bar.',
+      'Pick a contract at the start of your run that fits your opening hand or corporation strategy.',
+      'Completing a contract mid-run triggers an instant payout (M€, cards, or resources) in addition to end-of-run XP.',
+      'Higher Luck rolls rarer contracts (Rare, Epic, Legendary, Mythic) with much bigger payouts.',
     ],
-    tip: 'You can unlock extra Contract slots and more choices per pick in the Upgrade Tree.',
+    tip: 'Unlock extra Contract slots and more choices per draft in the Upgrade Tree.',
+    category: 'in_run',
   },
   relics: {
     id: 'relics',
@@ -74,65 +83,95 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     title: 'Orbital Supply Drops & Relics',
     subtitle: 'Run-defining artifacts that supercharge your economy, synergies, or deck.',
     bullets: [
-      'Choose 1 of 3 relics — ranging from Common boosts to Triggered Synergies, High-Stakes Pacts, and Blueprint Relics that unlock custom cards for the entire Ascension.',
+      'Choose 1 of 3 relics — ranging from Economy boosts to Archetype Synergies, High-Stakes Pacts, and Blueprint Relics that unlock custom cards for the entire Ascension.',
       'Rarity odds scale with your Luck (hover 🍀 Luck in the top bar to inspect exact Epic / Legendary / Mythic odds).',
       'Not loving your choices? Spend in-run M€ to reroll the draft with escalating cost.',
     ],
     tip: 'Blueprint Relics add powerful custom cards straight to your hand AND keep them in your deck until you Ascend!',
+    category: 'in_run',
   },
   random_event: {
     id: 'random_event',
     icon: '👾',
     badge: 'NEW MECHANIC · RANDOM EVENT',
     title: 'Orbital Random Events',
-    subtitle: 'Interactive arcade minigames that can trigger between generations.',
+    subtitle: 'Four interactive arcade minigames that can trigger between generations.',
     bullets: [
-      'Defend Mars, sweep asteroid fields, or dodge solar flares to earn tiered in-run M€, resources, cards, or TR.',
-      'High scores and hidden pods/cells have a Luck-scaled chance to drop a bonus Relic Draft!',
+      'Play Mars Defense (Space Invaders), Asteroid Sweeper (Minesweeper), Solar Flare (Dodge & Collect), or Orbital Breaker (Breakout) for score-scaled M€, resources, cards, or TR.',
+      'Higher scores dramatically multiply your reward tier — and hidden pods/cells have a Luck-scaled chance to drop a bonus Relic Draft!',
       'Event frequency and reward multipliers can be boosted in your Upgrade & Ascension trees.',
     ],
     tip: 'Higher Luck increases both how often events appear and your chance of uncovering hidden Relics inside them.',
+    category: 'in_run',
+  },
+  dilemmas: {
+    id: 'dilemmas',
+    icon: '⚖️',
+    badge: 'NEW MECHANIC · ORBITAL DILEMMA',
+    title: 'Orbital Dilemmas',
+    subtitle: 'High-stakes FTL-style narrative decisions that appear between generations.',
+    bullets: [
+      'Choose between a bold risk/reward option (e.g. trade resources or production for big TR, cards, or Luck) and a safer fallback.',
+      'Every choice resolves immediately on the server and updates your resources, production, or deck.',
+    ],
+    tip: 'Dilemmas can rescue a tight generation or accelerate a terraforming push when you have spare resources.',
+    category: 'in_run',
   },
   black_market: {
     id: 'black_market',
     icon: '🏪',
     badge: 'NEW MECHANIC · BLACK MARKET',
     title: 'Orbital Black Market',
-    subtitle: 'A mid-run shop that docks automatically every generation starting at Generation 2.',
+    subtitle: 'A mid-run shop (unlocked via Ascension) that docks every generation starting at Generation 2.',
     bullets: [
-      'Click 🏪 Market in the top roguelike bar to spend spare M€ on 4 rotating contraband slots.',
+      'Click 🏪 Market in the top roguelike bar to spend spare M€ on rotating contraband slots (up to 2 purchases per generation).',
       'Imbue cards in your hand at the Card Forge, scrap weak cards for fresh draws, buy cheaper terraforming, or crack open a Mystery Relic Crate.',
-      'Stock refreshes every generation — or pay escalating M€ (4, 7, 10…) to reroll the shop immediately.',
+      'Stock refreshes every generation — or pay escalating M€ to reroll the shop immediately.',
     ],
     tip: 'Pairing the Orbital Scrapper with Card Forge editions lets you sculpt a razor-sharp late-game hand.',
+    category: 'in_run',
   },
   card_editions: {
     id: 'card_editions',
     icon: '✨',
     badge: 'NEW MECHANIC · CARD EDITIONS',
     title: 'Glowing Card Editions',
-    subtitle: 'Cards drawn during a run (or forged in the Black Market) can gain a special Edition!',
+    subtitle: 'Once unlocked via Ascension, drawn or forged cards can gain a special Edition!',
     bullets: [
-      '⚡ Overclocked: Costs 3 M€ less to play.',
-      '✨ Gilded: Pays back +6 M€ immediately when played.',
-      '💎 Vintage: Sells for variable high M€ via Sell Patents or Orbital Scrapper — and appreciates +2 M€ each generation held in hand!',
-      '🌍 Terra-Charged: Grants +1 TR immediately when played.',
-      '🔁 Echo: Triggers the card\'s play effect TWICE!',
+      '⚡ Overclocked: Costs 3 M€ less to play.   ✨ Gilded: Pays back +6 M€ when played.',
+      '💎 Vintage: Sells for bonus M€ via Sell Patents or Orbital Scrapper, and appreciates +2 M€ every generation held in hand!',
+      '🔮 Resonant: Immediately draws 1 card when played.   🔥 Momentum: Grants +2 M€ per project card already played this generation (max +16 M€).',
+      '🌍 Terra-Charged: Grants +1 TR immediately when played.   🔁 Echo: Triggers the card\'s play effect TWICE!',
     ],
     tip: 'Higher Luck increases both your chance to draw Edition cards and the odds of rolling Terra-Charged or Echo.',
+    category: 'in_run',
   },
   auto_actions: {
     id: 'auto_actions',
     icon: '⚡',
     badge: 'NEW MECHANIC · AUTO-ACTIONS',
     title: 'Auto-Action Toggle',
-    subtitle: 'Automate your free, no-choice blue action cards so turns fly by.',
+    subtitle: 'Automate your single-choice blue action cards so generations fly by.',
     bullets: [
-      'Eligible active cards in your tableau display an ⚡ Auto pill at their top-left corner.',
-      'Toggle it to ⚡ AUTO ON and that card\'s free action will fire automatically at the start of every generation.',
-      'You can toggle any card back off at any time with a single click.',
+      'Eligible active cards — including free actions AND fixed resource conversions like Space Elevator, Development Center, and Ironworks — show an ⚡ Auto pill.',
+      'Toggle them from the compact ⚡ Auto-Play bar right inside the Actions menu (or directly on the card).',
+      'Enabled cards fire automatically at the start of each generation whenever you can afford them, and skip cleanly if you lack the resource.',
     ],
-    tip: 'Great for free draw, resource-gain, or cube-accumulating blue cards you always want to use every round.',
+    tip: 'You can toggle any card on or off at any time with a single click.',
+    category: 'meta',
+  },
+  multi_standard_projects: {
+    id: 'multi_standard_projects',
+    icon: '🏗️',
+    badge: 'QUALITY OF LIFE · STANDARD PROJECTS',
+    title: 'Bulk Standard Projects',
+    subtitle: 'Buy multiple copies of a Standard Project in a single click.',
+    bullets: [
+      'When you can afford 2+ copies of Power Plant, Asteroid, Aquifer, Greenery, City, Buffer Gas, Air Scrapping, or Build Colony, a Quantity stepper (− / ×N / + / Max) appears above the payment form.',
+      'Combined cost is paid once, rebates like Standard Technology trigger for every copy, and tile placements queue back-to-back automatically.',
+    ],
+    tip: 'Huge time-saver on late-game turns when converting 80+ M€ into Asteroids, Power Plants, or Oceans.',
+    category: 'meta',
   },
   mission_protocols: {
     id: 'mission_protocols',
@@ -141,11 +180,12 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     title: 'Mission Protocols',
     subtitle: 'Opt-in difficulty modifiers that raise your Heat, Luck, and XP multiplier.',
     bullets: [
-      'Discover new Protocols by winning runs, maxing global parameters, and ascending.',
-      'Toggle any discovered Protocols before launching a run — your selection stays saved between games.',
-      'Stacking Heat dramatically boosts your Luck (unlocking higher rarity tiers earlier) and multiplies your run XP.',
+      'Unlock hidden Protocols by completing signature Achievements across your runs.',
+      'Equip up to your current Protocol Slot Cap before launching a run — your loadout stays saved between games.',
+      'Stacking Heat boosts your Luck (unlocking higher rarity tiers earlier) and multiplies your run XP.',
     ],
-    tip: 'Even a single low-Heat Protocol can jumpstart your Luck and XP curve once you have a few upgrades.',
+    tip: 'Upgrade your equipped Protocol Slot Cap (from 1 up to 6) in the 🏆 Achievements tab!',
+    category: 'meta',
   },
   card_upgrades: {
     id: 'card_upgrades',
@@ -155,10 +195,11 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     subtitle: 'Playing a card across runs levels it up and grants permanent Card Upgrade Points.',
     bullets: [
       'Spend points on Cost Reduction, Free Deck Purchase, Deck Priority (draw earlier), or Starting M€ (for Corps & Preludes).',
-      'Unlock Mastery to guarantee a favorite card appears in your opening hand every run.',
-      'Use Auto-Upgrade or choose a single category to spend leftover points fast.',
+      'Unlock Mastery to guarantee a favorite card appears in your opening hand every run, or Ban unwanted cards from your deck.',
+      'Use Auto-Upgrade (or pick a single target stat) to spend leftover points fast.',
     ],
     tip: 'Upgraded cards glow in-game so you can spot your leveled-up favorites at a glance.',
+    category: 'meta',
   },
   ascension: {
     id: 'ascension',
@@ -167,13 +208,72 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     title: 'Ascension Protocol',
     subtitle: 'Prestige your current cycle into permanent Ascension Points and game-changing unlocks.',
     bullets: [
-      'Ascending resets your standard Upgrade Tree, while keeping all Card Levels, Card Upgrades, Mastery, and Discovered Unlocks.',
-      'Spend permanent Ascension Points on the connected Ascension Tree to unlock expansions, extra generations, custom Mythic cards, and massive multipliers.',
+      'Ascending resets your standard Upgrade Tree, while keeping all Card Levels, Card Upgrades, Mastery, Achievements, and Discovered Unlocks.',
+      'Spend permanent Ascension Points on the connected Ascension Tree to unlock expansions, Black Market, Card Editions, extra generations, and custom Mythic cards.',
       'Your highest single-Ascension haul is banked forever as a permanent XP multiplier.',
     ],
     tip: 'Pushing a little further before ascending earns extra Ascension Points and permanently raises your record multiplier.',
+    category: 'meta',
+  },
+  achievements: {
+    id: 'achievements',
+    icon: '🏆',
+    badge: 'NEW MECHANIC · ACHIEVEMENTS',
+    title: 'Achievements & Permanent Tree',
+    subtitle: 'Cross-run milestones that unlock hidden Mission Protocols and permanent profile perks.',
+    bullets: [
+      'Complete 20 achievements spanning terraforming feats, economy milestones, minigame mastery, and ascension.',
+      '6 signature achievements unlock the 6 Mission Protocols directly.',
+      'Every achievement awards Achievement Points (AP) to spend on a permanent 10-node tree — including raising your Mission Protocol slot cap from 1 → 6!',
+    ],
+    tip: 'Achievements and Achievement Tree unlocks NEVER reset when you Ascend.',
+    category: 'meta',
   },
 };
+
+export interface MechanicGuideSection {
+  id: 'core' | 'in_run' | 'meta';
+  label: string;
+  icon: string;
+  tutorialIds: ReadonlyArray<MechanicTutorialId>;
+}
+
+export const MECHANIC_GUIDE_SECTIONS: ReadonlyArray<MechanicGuideSection> = [
+  {
+    id: 'core',
+    label: 'Core Loop',
+    icon: '🚀',
+    tutorialIds: [
+      MechanicTutorialId.FIRST_RUN,
+      MechanicTutorialId.CONTRACTS,
+      MechanicTutorialId.RELICS,
+    ],
+  },
+  {
+    id: 'in_run',
+    label: 'In-Run Events & Shop',
+    icon: '🌌',
+    tutorialIds: [
+      MechanicTutorialId.RANDOM_EVENT,
+      MechanicTutorialId.DILEMMAS,
+      MechanicTutorialId.BLACK_MARKET,
+      MechanicTutorialId.CARD_EDITIONS,
+    ],
+  },
+  {
+    id: 'meta',
+    label: 'Meta & QoL',
+    icon: '⚡',
+    tutorialIds: [
+      MechanicTutorialId.AUTO_ACTIONS,
+      MechanicTutorialId.MULTI_STANDARD_PROJECTS,
+      MechanicTutorialId.CARD_UPGRADES,
+      MechanicTutorialId.ASCENSION,
+      MechanicTutorialId.ACHIEVEMENTS,
+      MechanicTutorialId.MISSION_PROTOCOLS,
+    ],
+  },
+];
 
 export function isMechanicTutorialId(value: unknown): value is MechanicTutorialId {
   return typeof value === 'string' &&

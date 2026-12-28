@@ -126,8 +126,10 @@ export class Cache extends EventEmitter {
     }
     // Abandoned games: resident but idle past the threshold.
     if (this.config.idleMillis > 0) {
-      // Only solo games are idle-evicted with few saves are evicted.
-      if (game.players.length > 1 || game.lastSaveId > Cache.MAX_SAVES_FOR_IDLE_EVICTION) {
+      // With Firestore persistence enabled, any idle solo game can be safely evicted
+      // and reloaded on demand; otherwise keep upstream's low-save guard.
+      const allowAnySoloIdleEvict = Boolean(process.env.FIREBASE_PROJECT_ID);
+      if (game.players.length > 1 || (!allowAnySoloIdleEvict && game.lastSaveId > Cache.MAX_SAVES_FOR_IDLE_EVICTION)) {
         return false;
       }
       if (delta && delta > this.config.idleMillis) {

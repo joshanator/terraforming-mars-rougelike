@@ -21,6 +21,25 @@ import {ALL_MECHANIC_TUTORIAL_IDS, isMechanicTutorialId} from '../../common/rogu
 import {getRoguelikeSettings} from '../roguelike/RoguelikeGameSetup';
 
 const MAX_PROFILE_NAME_LENGTH = 40;
+const MAX_PROFILES_PER_OWNER = 12;
+const SAFE_GUEST_ID_RE = /^[a-f0-9-]{16,64}$/;
+
+function extractRequestGuestOwner(req: Request): string | undefined {
+  const raw = req.headers['x-roguelike-guest-id'];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim().toLowerCase();
+  if (!SAFE_GUEST_ID_RE.test(trimmed)) {
+    return undefined;
+  }
+  return `guest:${trimmed}`;
+}
+
+function isProductionAuthEnforced(): boolean {
+  return Boolean(process.env.FIREBASE_PROJECT_ID);
+}
 
 /** Parse JSON body safely using upstream's bounded readBody helper. */
 async function parseJsonBody<T>(req: Request): Promise<T | undefined> {
@@ -45,8 +64,10 @@ function validateProfileName(name: unknown): string | undefined {
 
 /**
  * Verifies the caller is authorized to read/mutate the target profile.
- * - Unclaimed profiles (no ownerUid) remain accessible for guest/local play.
- * - Owned profiles require a verified Firebase Bearer token matching ownerUid.
+ * - Firebase-owned profiles require a verified Firebase Bearer token matching ownerUid.
+ * - Guest-owned profiles (`guest:<token>`) require the matching per-browser X-Roguelike-Guest-Id header.
+ * - Legacy unclaimed profiles (no ownerUid) remain accessible in local dev/tests only;
+ *   in production they are blocked from anonymous access.
  */
 export async function authorizeProfileAccess(
   req: Request,
@@ -59,6 +80,18 @@ export async function authorizeProfileAccess(
     return undefined;
   }
   if (!profile.ownerUid) {
+    if (isProductionAuthEnforced()) {
+      responses.forbidden(req, res, 'Sign in as the profile owner to access this profile');
+      return undefined;
+    }
+    return profile;
+  }
+  if (profile.ownerUid.startsWith('guest:')) {
+    const guestOwner = extractRequestGuestOwner(req);
+    if (guestOwner !== profile.ownerUid) {
+      responses.forbidden(req, res, 'This guest profile belongs to another browser session');
+      return undefined;
+    }
     return profile;
   }
   const user = await extractRequestFirebaseUser(req);
@@ -81,7 +114,15 @@ export class ApiRoguelikeProfiles extends Handler {
 
   public override async get(req: Request, res: Response, _ctx: Context): Promise<void> {
     const user = await extractRequestFirebaseUser(req);
-    const profiles = ProfileManager.getInstance().getProfilesForOwner(user?.uid);
+    const guestOwner = extractRequestGuestOwner(req);
+    const effectiveOwner = user?.uid ?? guestOwner;
+
+    if (!effectiveOwner && isProductionAuthEnforced()) {
+      responses.writeJson(res, []);
+      return;
+    }
+
+    const profiles = ProfileManager.getInstance().getProfilesForOwner(effectiveOwner);
     const summaries = profiles.map((p) => ({
       id: p.id,
       name: p.name,
@@ -116,7 +157,23 @@ export class ApiRoguelikeProfiles extends Handler {
       body.progressionSpeed : 1;
 
     const user = await extractRequestFirebaseUser(req);
-    const profile = ProfileManager.getInstance().createProfile(validName, user?.uid, {
+    const guestOwner = extractRequestGuestOwner(req);
+    const effectiveOwner = user?.uid ?? guestOwner;
+
+    if (!effectiveOwner && isProductionAuthEnforced()) {
+      responses.badRequest(req, res, 'Missing browser session token or sign-in');
+      return;
+    }
+
+    if (effectiveOwner) {
+      const existingCount = ProfileManager.getInstance().getProfilesForOwner(effectiveOwner).length;
+      if (existingCount >= MAX_PROFILES_PER_OWNER) {
+        responses.badRequest(req, res, `Maximum of ${MAX_PROFILES_PER_OWNER} profiles per account reached`);
+        return;
+      }
+    }
+
+    const profile = ProfileManager.getInstance().createProfile(validName, effectiveOwner, {
       skipTutorials,
       progressionSpeed,
     });
@@ -197,7 +254,8 @@ export class ApiRoguelikeProfile extends Handler {
         responses.forbidden(req, res, 'Sign in to claim a profile');
         return;
       }
-      const claimed = ProfileManager.getInstance().claimProfile(profileId, user.uid);
+      const guestOwner = extractRequestGuestOwner(req);
+      const claimed = ProfileManager.getInstance().claimProfile(profileId, user.uid, guestOwner);
       if (!claimed) {
         responses.forbidden(req, res, 'Profile not found or already claimed');
         return;

@@ -172,9 +172,40 @@ export async function getAuthIdToken(): Promise<string | undefined> {
   }
 }
 
+const GUEST_ID_STORAGE_KEY = 'tm_roguelike_guest_id';
+
+function generateGuestId(): string {
+  const bytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export function getOrCreateGuestId(): string | undefined {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return undefined;
+  }
+  try {
+    let guestId = window.localStorage.getItem(GUEST_ID_STORAGE_KEY);
+    if (!guestId || !/^[a-f0-9-]{16,64}$/.test(guestId)) {
+      guestId = generateGuestId();
+      window.localStorage.setItem(GUEST_ID_STORAGE_KEY, guestId);
+    }
+    return guestId;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Wrapper around fetch() that attaches the signed-in user's Firebase Bearer token
- * on roguelike API requests so profiles stay synced and protected across devices.
+ * and per-browser guest token on roguelike API requests so profiles stay isolated
+ * across concurrent players and sync across devices when signed in.
  */
 export async function roguelikeFetch(
   input: Parameters<typeof fetch>[0],
@@ -184,6 +215,10 @@ export async function roguelikeFetch(
   const headers = new Headers(init?.headers ?? undefined);
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
+  }
+  const guestId = getOrCreateGuestId();
+  if (guestId) {
+    headers.set('X-Roguelike-Guest-Id', guestId);
   }
   return fetch(input, {
     ...init,
