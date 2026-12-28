@@ -223,6 +223,7 @@ import {CardProgress, calculateCardLevel} from '@/common/roguelike/CardProgress'
 import {AutoUpgradeStrategy, getAvailablePoints, isProjectCardType} from '@/common/roguelike/CardUpgrade';
 import {calculateUpgradeBonuses} from '@/common/roguelike/UpgradeTreeState';
 import {computeAscensionEffects} from '@/common/roguelike/AscensionTree';
+import {computeAchievementTreeEffects} from '@/common/roguelike/Achievements';
 
 const PAGE_SIZE = 24;
 
@@ -273,7 +274,8 @@ export default defineComponent({
   },
   computed: {
     banSlots(): number {
-      return calculateUpgradeBonuses(this.profile.upgradeTree).maxBanSlots;
+      return calculateUpgradeBonuses(this.profile.upgradeTree).maxBanSlots +
+        computeAchievementTreeEffects(this.profile.achievementTree?.unlockedNodes).banSlotsBonus;
     },
     autoBanCards(): ReadonlyArray<CardName> {
       return [...(this.profile.autoBanCards ?? [])].sort((a, b) => a.localeCompare(b));

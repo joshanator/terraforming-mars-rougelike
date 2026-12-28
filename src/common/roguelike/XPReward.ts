@@ -125,6 +125,8 @@ export const XP_CONSTANTS = {
 /** Run statistics needed for XP calculation */
 export interface RunStats {
   finalVP: number;
+  /** Final Terraform Rating at the end of the run */
+  finalTR?: number;
   /** VP from starting TR (excluded from XP calculation) */
   startingVP: number;
   cardsPlayed: number;

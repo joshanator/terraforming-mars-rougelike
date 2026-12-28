@@ -223,9 +223,9 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     title: 'Achievements & Permanent Tree',
     subtitle: 'Cross-run milestones that unlock hidden Mission Protocols and permanent profile perks.',
     bullets: [
-      'Complete 20 achievements spanning terraforming feats, economy milestones, minigame mastery, and ascension.',
+      'Complete 48 achievements spanning terraforming feats, economy milestones, deck mastery, minigames, and high-Heat ascension.',
       '6 signature achievements unlock the 6 Mission Protocols directly.',
-      'Every achievement awards Achievement Points (AP) to spend on a permanent 10-node tree — including raising your Mission Protocol slot cap from 1 → 6!',
+      'Every achievement awards Achievement Points (AP) to spend on a permanent 18-node tree across 4 lanes — including raising your Mission Protocol slot cap (1 → 6), +1 permanent Generation, +1 Wildcard Ban Slot, and permanent Luck/XP perks!',
     ],
     tip: 'Achievements and Achievement Tree unlocks NEVER reset when you Ascend.',
     category: 'meta',

@@ -174,7 +174,10 @@ export function getRoguelikeSettings(
   const effectiveUpgradeBonuses: ComputedUpgradeBonuses = {
     ...upgradeBonuses,
     luckBonus: upgradeBonuses.luckBonus + achievementBonuses.luckBonus,
+    eventChanceBonus: upgradeBonuses.eventChanceBonus + achievementBonuses.eventChanceBonus,
     eventRewardBonus: upgradeBonuses.eventRewardBonus + achievementBonuses.eventRewardBonus,
+    contractChoicesBonus: upgradeBonuses.contractChoicesBonus + achievementBonuses.contractChoicesBonus,
+    maxBanSlots: upgradeBonuses.maxBanSlots + achievementBonuses.banSlotsBonus,
     xpMultiplier: upgradeBonuses.xpMultiplier * achievementBonuses.xpMultiplier,
   };
   const ascension: AscensionSummary = {
@@ -194,21 +197,22 @@ export function getRoguelikeSettings(
     netCardDrawBonus: upgradeBonuses.extraCardDraw + effects.cardDrawBonus + achievementBonuses.startingCardBonus,
     preludeSlots: upgradeBonuses.preludeSlots + effects.preludeSlotsBonus,
     preludeChoices: Math.min(ROGUELIKE_MAX_UPGRADE_PRELUDE_CHOICES, upgradeBonuses.preludeChoices) +
-      effects.preludeChoicesBonus,
+      effects.preludeChoicesBonus + achievementBonuses.preludeChoicesBonus,
     corporationChoices: Math.max(
       1,
       constants.CORPORATION_CARDS_DEALT_PER_PLAYER + upgradeBonuses.corporationChoices +
-        effects.corporationChoicesBonus + protocolEffects.corpChoiceDelta,
+        effects.corporationChoicesBonus + achievementBonuses.corpChoicesBonus + protocolEffects.corpChoiceDelta,
     ),
     cardCostIncrease: effects.cardCostIncrease + protocolEffects.cardCostIncrease,
     totalGenerations: Math.max(
       ROGUELIKE_MIN_GENERATIONS,
-      ROGUELIKE_BASE_GENERATIONS + upgradeBonuses.generationBonus + effects.generationBonus + protocolEffects.generationDelta,
+      ROGUELIKE_BASE_GENERATIONS + upgradeBonuses.generationBonus + effects.generationBonus +
+        achievementBonuses.generationBonus + protocolEffects.generationDelta,
     ),
     cardProgressMultiplier: getCardProgressMultiplier(
       upgradeBonuses.cardProgressMultiplier,
       getAscensionCardProgressMultiplier(profile.ascensionTree?.unlockedNodes ?? []),
-    ),
+    ) * achievementBonuses.cardProgressMultiplier,
     startingUpgradePoints: effects.upgradePointsBonus,
     cardStartingLevel: getCardStartingLevel(profile.ascensionTree?.unlockedNodes ?? []),
     unlockedCustomCards: Array.from(new Set([

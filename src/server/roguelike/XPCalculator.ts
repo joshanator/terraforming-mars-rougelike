@@ -138,6 +138,7 @@ export class XPCalculator {
       winStreak,
       cardsPlayedList,
       generations: game.generation,
+      finalTR: player.terraformRating,
       globalParameterSteps,
       contractBonusXP,
       contractsCompleted: completedList.length,

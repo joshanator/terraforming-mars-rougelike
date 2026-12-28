@@ -25,12 +25,19 @@
       </div>
     </div>
 
-    <!-- Compact Achievement Unlock Tree (3 Lanes) -->
+    <!-- Compact Achievement Unlock Tree (4 Lanes) -->
     <section class="rl-ach__section">
-      <h4 class="rl-ach__section-title">🌳 Achievement Unlock Tree (Permanent Across Ascensions)</h4>
+      <div class="rl-ach__list-header">
+        <h4 class="rl-ach__section-title">
+          🌳 Achievement Unlock Tree ({{ unlockedNodes.length }} / {{ totalNodes }} Permanent Perks)
+        </h4>
+      </div>
       <div class="rl-ach__lanes">
         <div v-for="lane in lanes" :key="lane.id" class="rl-ach__lane">
-          <div class="rl-ach__lane-title">{{ lane.title }}</div>
+          <div class="rl-ach__lane-title">
+            <span>{{ lane.title }}</span>
+            <span class="rl-ach__lane-count">{{ laneOwnedCount(lane.nodes) }}/{{ lane.nodes.length }}</span>
+          </div>
           <div class="rl-ach__lane-nodes">
             <button
               v-for="node in lane.nodes"
@@ -67,7 +74,9 @@
     <!-- Achievements Checklist -->
     <section class="rl-ach__section">
       <div class="rl-ach__list-header">
-        <h4 class="rl-ach__section-title">🎖️ Achievements ({{ unlockedSet.size }} / {{ allAchievements.length }})</h4>
+        <h4 class="rl-ach__section-title">
+          🎖️ Achievements ({{ unlockedSet.size }} / {{ allAchievements.length }})
+        </h4>
         <div class="rl-ach__filters">
           <button
             v-for="f in ['all', 'protocols', 'unlocked', 'locked']"
@@ -82,7 +91,50 @@
         </div>
       </div>
 
-      <div class="rl-ach__grid">
+      <div class="rl-ach__toolbar">
+        <input
+          v-model="searchQuery"
+          type="text"
+          class="rl-ach__search"
+          placeholder="Search achievements…"
+        >
+        <div class="rl-ach__categories">
+          <button
+            type="button"
+            class="rl-ach__cat-btn"
+            :class="{'rl-ach__cat-btn--active': categoryFilter === 'all'}"
+            @click="categoryFilter = 'all'"
+          >
+            All Categories
+          </button>
+          <button
+            v-for="cat in categories"
+            :key="cat.id"
+            type="button"
+            class="rl-ach__cat-btn"
+            :class="{'rl-ach__cat-btn--active': categoryFilter === cat.id}"
+            @click="categoryFilter = cat.id"
+          >
+            {{ cat.icon }} {{ cat.label }}
+          </button>
+        </div>
+        <label class="rl-ach__sort-label">
+          Sort
+          <select v-model="sortBy" class="rl-ach__select">
+            <option value="locked_first">Locked first (hunt next)</option>
+            <option value="unlocked_first">Unlocked first</option>
+            <option value="points_desc">Points (high → low)</option>
+            <option value="points_asc">Points (low → high)</option>
+            <option value="category">Category</option>
+            <option value="name_asc">Name (A → Z)</option>
+          </select>
+        </label>
+        <span class="rl-ach__shown-count">
+          Showing {{ filteredAchievements.length }} of {{ allAchievements.length }}
+        </span>
+      </div>
+
+      <div v-if="filteredAchievements.length > 0" class="rl-ach__grid">
         <div
           v-for="ach in filteredAchievements"
           :key="ach.id"
@@ -100,12 +152,14 @@
               {{ unlockedSet.has(ach.id) ? '✓ ' : '+' }}{{ ach.points }} pts
             </span>
           </div>
+          <div class="rl-ach__card-cat">{{ categoryLabel(ach.category) }}</div>
           <div class="rl-ach__card-desc">{{ ach.description }}</div>
           <div v-if="ach.unlocksProtocol" class="rl-ach__card-protocol">
             🔥 Unlocks Protocol: <strong>{{ protocolName(ach.unlocksProtocol) }}</strong>
           </div>
         </div>
       </div>
+      <p v-else class="rl-ach__empty">No achievements match your current filters.</p>
     </section>
   </div>
 </template>
@@ -114,8 +168,10 @@
 import {defineComponent, PropType} from 'vue';
 import {RoguelikeProfile} from '@/common/roguelike/Profile';
 import {
+  ACHIEVEMENT_CATEGORIES,
   ACHIEVEMENT_TREE_NODES,
   ALL_ACHIEVEMENTS,
+  AchievementCategory,
   AchievementDef,
   AchievementId,
   AchievementNodeDef,
@@ -127,6 +183,14 @@ import {
   getAchievementNode,
 } from '@/common/roguelike/Achievements';
 import {RunProtocolId, getRunProtocol} from '@/common/roguelike/RunProtocols';
+
+type AchievementSortOption =
+  | 'locked_first'
+  | 'unlocked_first'
+  | 'points_desc'
+  | 'points_asc'
+  | 'category'
+  | 'name_asc';
 
 export default defineComponent({
   name: 'RoguelikeAchievementsTab',
@@ -140,7 +204,12 @@ export default defineComponent({
   data() {
     return {
       filter: 'all' as string,
+      categoryFilter: 'all' as 'all' | AchievementCategory,
+      sortBy: 'locked_first' as AchievementSortOption,
+      searchQuery: '',
       allAchievements: ALL_ACHIEVEMENTS,
+      categories: ACHIEVEMENT_CATEGORIES,
+      totalNodes: ACHIEVEMENT_TREE_NODES.length,
     };
   },
   computed: {
@@ -179,22 +248,77 @@ export default defineComponent({
           title: '🍀 Fortune & Arcade',
           nodes: ACHIEVEMENT_TREE_NODES.filter((n) => n.lane === 'fortune'),
         },
+        {
+          id: 'operations',
+          title: '🃏 Deck & Operations',
+          nodes: ACHIEVEMENT_TREE_NODES.filter((n) => n.lane === 'operations'),
+        },
       ];
     },
     filteredAchievements(): ReadonlyArray<AchievementDef> {
-      if (this.filter === 'protocols') {
-        return this.allAchievements.filter((a) => Boolean(a.unlocksProtocol));
-      }
-      if (this.filter === 'unlocked') {
-        return this.allAchievements.filter((a) => this.unlockedSet.has(a.id));
-      }
-      if (this.filter === 'locked') {
-        return this.allAchievements.filter((a) => !this.unlockedSet.has(a.id));
-      }
-      return this.allAchievements;
+      const q = this.searchQuery.trim().toLowerCase();
+      const filtered = this.allAchievements.filter((a) => {
+        if (this.filter === 'protocols' && !a.unlocksProtocol) {
+          return false;
+        }
+        if (this.filter === 'unlocked' && !this.unlockedSet.has(a.id)) {
+          return false;
+        }
+        if (this.filter === 'locked' && this.unlockedSet.has(a.id)) {
+          return false;
+        }
+        if (this.categoryFilter !== 'all' && a.category !== this.categoryFilter) {
+          return false;
+        }
+        if (q.length > 0) {
+          const proto = a.unlocksProtocol ? this.protocolName(a.unlocksProtocol).toLowerCase() : '';
+          if (
+            !a.name.toLowerCase().includes(q) &&
+            !a.description.toLowerCase().includes(q) &&
+            !proto.includes(q)
+          ) {
+            return false;
+          }
+        }
+        return true;
+      });
+
+      return [...filtered].sort((a, b) => {
+        const aUnlocked = this.unlockedSet.has(a.id) ? 1 : 0;
+        const bUnlocked = this.unlockedSet.has(b.id) ? 1 : 0;
+        switch (this.sortBy) {
+        case 'unlocked_first':
+          if (bUnlocked !== aUnlocked) return bUnlocked - aUnlocked;
+          if (b.points !== a.points) return b.points - a.points;
+          return a.name.localeCompare(b.name);
+        case 'points_desc':
+          if (b.points !== a.points) return b.points - a.points;
+          return a.name.localeCompare(b.name);
+        case 'points_asc':
+          if (a.points !== b.points) return a.points - b.points;
+          return a.name.localeCompare(b.name);
+        case 'category':
+          if (a.category !== b.category) return a.category.localeCompare(b.category);
+          if (aUnlocked !== bUnlocked) return aUnlocked - bUnlocked;
+          return a.name.localeCompare(b.name);
+        case 'name_asc':
+          return a.name.localeCompare(b.name);
+        case 'locked_first':
+        default:
+          if (aUnlocked !== bUnlocked) return aUnlocked - bUnlocked;
+          if (Boolean(b.unlocksProtocol) !== Boolean(a.unlocksProtocol)) {
+            return b.unlocksProtocol ? 1 : -1;
+          }
+          if (a.points !== b.points) return a.points - b.points;
+          return a.name.localeCompare(b.name);
+        }
+      });
     },
   },
   methods: {
+    laneOwnedCount(nodes: ReadonlyArray<AchievementNodeDef>): number {
+      return nodes.filter((n) => this.unlockedNodeSet.has(n.id)).length;
+    },
     isNodeAvailable(nodeId: AchievementNodeId): boolean {
       return canUnlockAchievementNode(nodeId, this.unlockedNodes, this.availablePoints);
     },
@@ -206,6 +330,10 @@ export default defineComponent({
     },
     protocolName(id: RunProtocolId): string {
       return getRunProtocol(id)?.name ?? id;
+    },
+    categoryLabel(cat: AchievementCategory): string {
+      const found = this.categories.find((c) => c.id === cat);
+      return found ? `${found.icon} ${found.label}` : cat;
     },
     filterLabel(f: string): string {
       switch (f) {
@@ -323,6 +451,10 @@ export default defineComponent({
 }
 
 .rl-ach__lane-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   font-weight: 800;
   color: #e2e8f0;
@@ -483,5 +615,94 @@ export default defineComponent({
   border-top: 1px dashed rgba(251, 146, 60, 0.35);
   font-size: 11px;
   color: #fed7aa;
+}
+
+.rl-ach__lane-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.rl-ach__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.rl-ach__search {
+  flex: 1 1 180px;
+  min-width: 150px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.8);
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.rl-ach__categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rl-ach__cat-btn {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rl-ach__cat-btn--active {
+  border-color: #f5c542;
+  background: rgba(245, 197, 66, 0.2);
+  color: #fde68a;
+}
+
+.rl-ach__sort-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+
+.rl-ach__select {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.rl-ach__shown-count {
+  margin-left: auto;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.rl-ach__card-cat {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.rl-ach__empty {
+  color: #94a3b8;
+  font-size: 13px;
+  padding: 16px 0;
 }
 </style>

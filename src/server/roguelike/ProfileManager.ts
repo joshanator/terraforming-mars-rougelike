@@ -33,6 +33,7 @@ import {
 import {
   AchievementNodeId,
   canUnlockAchievementNode,
+  computeAchievementTreeEffects,
   computeAvailableAchievementPoints,
   createAchievementTreeState,
   evaluateAchievements,
@@ -557,11 +558,12 @@ export class ProfileManager {
       playCounts.set(cardName, (playCounts.get(cardName) ?? 0) + 1);
     }
     const upgradeBonuses = calculateUpgradeBonuses(profile.upgradeTree);
+    const achievementBonuses = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
     const cardProgressMultiplier = getCardProgressMultiplier(
       upgradeBonuses.cardProgressMultiplier,
       getAscensionCardProgressMultiplier(profile.ascensionTree?.unlockedNodes ?? []),
       getProfileProgressionSpeed(profile),
-    );
+    ) * achievementBonuses.cardProgressMultiplier;
     const autoBanSet = new Set<CardName>(profile.autoBanCards ?? []);
     for (const cardName of rewards.cardsProgressed) {
       let progress = getCardProgress(profile, cardName);
@@ -612,6 +614,7 @@ export class ProfileManager {
     const activeProtocols = rewards.runStats.activeProtocols ?? [];
     const activeProtocolEffects = computeProtocolEffects(activeProtocols);
     const masteredCount = profile.cardProgress.filter((c) => c.progress.mastered).length;
+    const selfBannedCount = profile.cardProgress.filter((c) => c.progress.canBan).length;
     const achEval = evaluateAchievements({
       alreadyUnlocked: profile.unlockedAchievements ?? [],
       totalRuns: profile.stats.totalRuns,
@@ -619,9 +622,17 @@ export class ProfileManager {
       longestWinStreak: profile.stats.longestWinStreak,
       ascensionCount: profile.ascensionCount ?? 0,
       masteredCardCount: masteredCount,
+      lifetimeTilesPlaced: profile.stats.totalTilesPlaced,
+      lifetimeCardsPlayed: profile.stats.totalCardsPlayed,
+      selfBannedCardCount: selfBannedCount,
+      discoveredRelicsCount: profile.discoveredRelics?.length ?? 0,
+      discoveredEventsCount: profile.discoveredEvents?.length ?? 0,
+      discoveredProtocolsCount: profile.discoveredProtocols?.length ?? 0,
       runWon: rewards.runStats.won,
       fullTerraformWin: Boolean(rewards.runStats.fullTerraformWin),
       anyGlobalMaxed: rewards.runStats.temperatureMaxed || rewards.runStats.oxygenMaxed || rewards.runStats.oceansMaxed || rewards.runStats.venusMaxed,
+      runGenerations: rewards.runStats.generations,
+      runTR: rewards.runStats.finalTR,
       runCardsPlayed: rewards.runStats.cardsPlayed,
       runTilesPlaced: rewards.runStats.tilesPlaced,
       runFinalVP: rewards.runStats.finalVP,
@@ -848,7 +859,9 @@ export class ProfileManager {
     }
 
     const bonuses = calculateUpgradeBonuses(profile.upgradeTree);
-    if (profile.upgradeTree.bannedCards.length >= bonuses.maxBanSlots) {
+    const achBonuses = computeAchievementTreeEffects(profile.achievementTree?.unlockedNodes);
+    const totalBanSlots = bonuses.maxBanSlots + achBonuses.banSlotsBonus;
+    if (profile.upgradeTree.bannedCards.length >= totalBanSlots) {
       return {success: false, error: 'No wildcard ban slots available'};
     }
 
