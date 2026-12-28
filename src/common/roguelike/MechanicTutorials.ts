@@ -225,7 +225,7 @@ export const MECHANIC_TUTORIALS: Record<MechanicTutorialId, MechanicTutorialDef>
     bullets: [
       'Complete 48 achievements spanning terraforming feats, economy milestones, deck mastery, minigames, and high-Heat ascension.',
       '6 signature achievements unlock the 6 Mission Protocols directly.',
-      'Every achievement awards Achievement Points (AP) to spend on a permanent 18-node tree across 4 lanes — including raising your Mission Protocol slot cap (1 → 6), +1 permanent Generation, +1 Wildcard Ban Slot, and permanent Luck/XP perks!',
+      'Every achievement awards Achievement Points (AP) to spend on a permanent 21-node tree across 4 lanes — including raising your Mission Protocol slot cap (1 → 6), +1 permanent Generation, +1 Supply Drop, +1 Contract Slot, and +1 Wildcard Ban Slot!',
     ],
     tip: 'Achievements and Achievement Tree unlocks NEVER reset when you Ascend.',
     category: 'meta',

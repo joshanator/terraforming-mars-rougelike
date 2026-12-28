@@ -176,6 +176,8 @@ export function getRoguelikeSettings(
     luckBonus: upgradeBonuses.luckBonus + achievementBonuses.luckBonus,
     eventChanceBonus: upgradeBonuses.eventChanceBonus + achievementBonuses.eventChanceBonus,
     eventRewardBonus: upgradeBonuses.eventRewardBonus + achievementBonuses.eventRewardBonus,
+    supplyDropsBonus: upgradeBonuses.supplyDropsBonus + achievementBonuses.supplyDropsBonus,
+    contractSlotsBonus: upgradeBonuses.contractSlotsBonus + achievementBonuses.contractSlotsBonus,
     contractChoicesBonus: upgradeBonuses.contractChoicesBonus + achievementBonuses.contractChoicesBonus,
     maxBanSlots: upgradeBonuses.maxBanSlots + achievementBonuses.banSlotsBonus,
     xpMultiplier: upgradeBonuses.xpMultiplier * achievementBonuses.xpMultiplier,

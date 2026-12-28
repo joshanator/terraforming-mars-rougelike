@@ -504,7 +504,7 @@ export function getAchievement(id: AchievementId): AchievementDef | undefined {
   return ACHIEVEMENT_MAP.get(id);
 }
 
-// ── Permanent Achievement Unlock Tree (18 nodes across 4 lanes) ──
+// ── Permanent Achievement Unlock Tree (21 nodes across 4 lanes, 123 pts total = 123 earnable pts) ──
 
 export type AchievementNodeId =
   | 'ach_node_protocol_slot_1'
@@ -514,16 +514,19 @@ export type AchievementNodeId =
   | 'ach_node_mc_1'
   | 'ach_node_card_1'
   | 'ach_node_exec_reserve'
+  | 'ach_node_terraforming_charter'
   | 'ach_node_xp_1'
   | 'ach_node_xp_2'
   | 'ach_node_luck_1'
   | 'ach_node_luck_2'
   | 'ach_node_event_freq'
+  | 'ach_node_supply_drop'
   | 'ach_node_mythic_res'
   | 'ach_node_cosmic_jackpot'
   | 'ach_node_card_speed'
   | 'ach_node_ban_slot'
   | 'ach_node_prelude_choice'
+  | 'ach_node_extra_contract'
   | 'ach_node_extra_gen';
 
 export type AchievementTreeLane = 'protocols' | 'economy' | 'fortune' | 'operations';
@@ -547,6 +550,8 @@ export interface AchievementNodeDef {
   luckBonus?: number;
   eventChanceBonus?: number;
   eventRewardBonus?: number;
+  supplyDropsBonus?: number;
+  contractSlotsBonus?: number;
   contractChoicesBonus?: number;
   cardProgressBonus?: number;
   xpBonus?: number;
@@ -561,7 +566,7 @@ export function createAchievementTreeState(): AchievementTreeState {
 }
 
 export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
-  // Lane 1: Mission Protocol Capacity (Base 1 -> 2 -> 3 -> 4 -> 6)
+  // Lane 1: Mission Protocol Capacity (2 + 4 + 7 + 10 = 23 pts)
   {
     id: 'ach_node_protocol_slot_1',
     name: 'Protocol Conduit I',
@@ -588,7 +593,7 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     icon: '🔥',
     lane: 'protocols',
     description: '+1 Max Active Mission Protocol (Cap: 4)',
-    cost: 6,
+    cost: 7,
     prerequisites: ['ach_node_protocol_slot_2'],
     extraProtocolSlots: 1,
   },
@@ -598,12 +603,12 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     icon: '👑',
     lane: 'protocols',
     description: '+2 Max Active Mission Protocols (Cap: 6 — stack all!)',
-    cost: 8,
+    cost: 10,
     prerequisites: ['ach_node_protocol_slot_3'],
     extraProtocolSlots: 2,
   },
 
-  // Lane 2: Permanent Colony Foundation
+  // Lane 2: Permanent Colony Foundation (2 + 4 + 7 + 8 + 3 + 7 = 31 pts)
   {
     id: 'ach_node_mc_1',
     name: 'Founder\'s Stipend',
@@ -630,10 +635,21 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     icon: '🏛️',
     lane: 'economy',
     description: '+5 Starting M€ & +1 Corporation Choice permanently.',
-    cost: 6,
+    cost: 7,
     prerequisites: ['ach_node_card_1'],
     startingMCBonus: 5,
     corpChoicesBonus: 1,
+  },
+  {
+    id: 'ach_node_terraforming_charter',
+    name: 'Terraforming Charter',
+    icon: '🌍',
+    lane: 'economy',
+    description: '+2 Starting TR & +6 Starting M€ permanently across all Ascensions.',
+    cost: 8,
+    prerequisites: ['ach_node_exec_reserve'],
+    startingTRBonus: 2,
+    startingMCBonus: 6,
   },
   {
     id: 'ach_node_xp_1',
@@ -651,13 +667,13 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     icon: '🌟',
     lane: 'economy',
     description: '+25% Permanent XP Multiplier & +1 Starting TR.',
-    cost: 6,
+    cost: 7,
     prerequisites: ['ach_node_xp_1'],
     xpBonus: 0.25,
     startingTRBonus: 1,
   },
 
-  // Lane 3: Fortune & Arcade Mastery
+  // Lane 3: Fortune & Arcade Mastery (2 + 5 + 6 + 8 + 8 + 10 = 39 pts)
   {
     id: 'ach_node_luck_1',
     name: 'Lucky Compass',
@@ -691,6 +707,17 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     eventRewardBonus: 0.15,
   },
   {
+    id: 'ach_node_supply_drop',
+    name: 'Orbital Supply Beacon',
+    icon: '🎁',
+    lane: 'fortune',
+    description: '+1 Permanent Orbital Supply Drop per run & +5% Random Event Chance.',
+    cost: 8,
+    prerequisites: ['ach_node_luck_2'],
+    supplyDropsBonus: 1,
+    eventChanceBonus: 0.05,
+  },
+  {
     id: 'ach_node_mythic_res',
     name: 'Mythic Resonance',
     icon: '🔮',
@@ -713,7 +740,7 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     xpBonus: 0.20,
   },
 
-  // Lane 4: Deck & Operations
+  // Lane 4: Deck & Operations (3 + 5 + 5 + 5 + 12 = 30 pts)
   {
     id: 'ach_node_card_speed',
     name: 'Card Familiarity',
@@ -740,9 +767,19 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     icon: '📦',
     lane: 'operations',
     description: '+1 Permanent Prelude Choice per run.',
-    cost: 6,
+    cost: 5,
     prerequisites: ['ach_node_ban_slot'],
     preludeChoicesBonus: 1,
+  },
+  {
+    id: 'ach_node_extra_contract',
+    name: 'Syndicate Charter',
+    icon: '📜',
+    lane: 'operations',
+    description: '+1 Permanent Mission Contract Slot per run.',
+    cost: 5,
+    prerequisites: ['ach_node_ban_slot'],
+    contractSlotsBonus: 1,
   },
   {
     id: 'ach_node_extra_gen',
@@ -751,7 +788,7 @@ export const ACHIEVEMENT_TREE_NODES: ReadonlyArray<AchievementNodeDef> = [
     lane: 'operations',
     description: '+1 Permanent Generation on every Roguelike run!',
     cost: 12,
-    prerequisites: ['ach_node_prelude_choice'],
+    prerequisites: ['ach_node_prelude_choice', 'ach_node_extra_contract'],
     generationBonus: 1,
   },
 ];
@@ -833,6 +870,8 @@ export interface AchievementTreeEffects {
   luckBonus: number;
   eventChanceBonus: number;
   eventRewardBonus: number;
+  supplyDropsBonus: number;
+  contractSlotsBonus: number;
   contractChoicesBonus: number;
   cardProgressMultiplier: number;
   xpMultiplier: number;
@@ -853,6 +892,8 @@ export function computeAchievementTreeEffects(
   let luckBonus = 0;
   let eventChanceBonus = 0;
   let eventRewardBonus = 0;
+  let supplyDropsBonus = 0;
+  let contractSlotsBonus = 0;
   let contractChoicesBonus = 0;
   let cardProgressBonus = 0;
   let xpBonus = 0;
@@ -873,6 +914,8 @@ export function computeAchievementTreeEffects(
     luckBonus += node.luckBonus ?? 0;
     eventChanceBonus += node.eventChanceBonus ?? 0;
     eventRewardBonus += node.eventRewardBonus ?? 0;
+    supplyDropsBonus += node.supplyDropsBonus ?? 0;
+    contractSlotsBonus += node.contractSlotsBonus ?? 0;
     contractChoicesBonus += node.contractChoicesBonus ?? 0;
     cardProgressBonus += node.cardProgressBonus ?? 0;
     xpBonus += node.xpBonus ?? 0;
@@ -891,6 +934,8 @@ export function computeAchievementTreeEffects(
     luckBonus,
     eventChanceBonus,
     eventRewardBonus,
+    supplyDropsBonus,
+    contractSlotsBonus,
     contractChoicesBonus,
     cardProgressMultiplier: 1 + cardProgressBonus,
     xpMultiplier: 1 + xpBonus,
